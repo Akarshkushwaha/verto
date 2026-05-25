@@ -26,7 +26,7 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 border-t border-gray-800 flex items-center gap-3">
-        <UserButton afterSignOutUrl="/" />
+        <UserButton />
         <span className="text-sm text-gray-400">Account</span>
       </div>
     </div>
