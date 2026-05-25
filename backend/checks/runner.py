@@ -2,6 +2,9 @@ from typing import List, Dict, Any
 from .base import BaseCheck, CheckResult
 from .env_var_validator import EnvVarValidator
 from .rollback_plan_verifier import RollbackPlanVerifier
+from .db_migration_check import DBMigrationCheck
+from .traffic_window_check import TrafficWindowCheck
+from .infra_diff_check import InfraDiffCheck
 import asyncio
 
 class CheckRunner:
@@ -9,7 +12,9 @@ class CheckRunner:
         self.checks: List[BaseCheck] = [
             EnvVarValidator(),
             RollbackPlanVerifier(),
-            # Add other checks here as they are implemented
+            DBMigrationCheck(),
+            TrafficWindowCheck(),
+            InfraDiffCheck()
         ]
         
     async def run_all(self, pr_data: Dict[str, Any]) -> List[CheckResult]:

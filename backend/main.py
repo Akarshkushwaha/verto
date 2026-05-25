@@ -18,33 +18,74 @@ github_service = GitHubService()
 slack_service = SlackService(webhook_url=os.getenv("SLACK_WEBHOOK_URL"))
 discord_service = DiscordService(webhook_url=os.getenv("DISCORD_WEBHOOK_URL"))
 
-async def process_pull_request(payload: dict):
-    print(f"[{payload.get('repository', {}).get('name', 'unknown-repo')}] Starting background deploy checks...")
-    try:
-        # Extract mock PR info (in reality, extract from payload)
-        pr_info = {
-            "repo_name": payload.get("repository", {}).get("name", "unknown-repo"),
-            "pr_number": payload.get("pull_request", {}).get("number", "unknown"),
-            "pr_title": payload.get("pull_request", {}).get("title", "unknown-title"),
-            "version": "v1.0.0" # Mock version
-        }
+from db import SessionLocal
+from models import DeployCheck, CheckResult, Team
 
-        # Extract mock PR data for checks
-        pr_data = {
-            "diff": "mock diff content with process.env.API_KEY and def down()",
-            "filenames": ["src/index.js", "migrations/001_init.py"]
+async def process_pull_request(payload: dict):
+    repo_name = payload.get("repository", {}).get("name", "unknown-repo")
+    repo_full_name = payload.get("repository", {}).get("full_name")
+    pr_number = payload.get("pull_request", {}).get("number")
+    commit_sha = payload.get("pull_request", {}).get("head", {}).get("sha")
+    installation_id = payload.get("installation", {}).get("id")
+    
+    print(f"[{repo_name}] Starting background deploy checks for PR #{pr_number}...")
+    try:
+        # Fetch real PR data from GitHub
+        pr_details = github_service.get_pr_details(installation_id, repo_full_name, pr_number)
+        
+        pr_info = {
+            "repo_name": repo_name,
+            "pr_number": pr_number,
+            "pr_title": pr_details["pr_title"],
+            "version": commit_sha[:7]
         }
 
         # Run checks
         print("Running checks...")
-        results = await check_runner.run_all(pr_data)
+        results = await check_runner.run_all(pr_details)
         results_dict = [r.dict() for r in results]
         print(f"Checks completed: {results_dict}")
+        
+        # Save to database
+        db = SessionLocal()
+        
+        # Determine overall status
+        has_danger = any(r.status == "danger" for r in results)
+        overall_status = "failed" if has_danger else "success"
+        
+        db_check = DeployCheck(
+            pr_number=pr_number,
+            repo_name=repo_name,
+            commit_sha=commit_sha,
+            status=overall_status
+        )
+        db.add(db_check)
+        db.commit()
+        db.refresh(db_check)
+        
+        for r in results:
+            db_result = CheckResult(
+                deploy_check_id=db_check.id,
+                check_name=r.check_name,
+                status=r.status,
+                details={"finding": r.finding, "recommendation": r.recommendation, "raw_data": r.raw_data}
+            )
+            db.add(db_result)
+        db.commit()
+        db.close()
+
+        # Update GitHub Commit Status
+        github_service.set_commit_status(
+            installation_id=installation_id,
+            repo_full_name=repo_full_name,
+            commit_sha=commit_sha,
+            state="error" if has_danger else "success",
+            description="Danger found! Fix before merging." if has_danger else "All checks passed! Safe to deploy."
+        )
 
         # Generate summary
         print("Generating LLM summary via Groq...")
         summary = await groq_service.generate_summary(results_dict, pr_info)
-        print(f"Groq summary response: {summary}")
 
         # Send notifications (Slack & Discord)
         print("Dispatching Slack and Discord notifications...")
@@ -55,6 +96,14 @@ async def process_pull_request(payload: dict):
         print("Notifications dispatched successfully!")
     except Exception as e:
         print(f"Error processing pull request background task: {e}")
+        if 'installation_id' in locals() and 'commit_sha' in locals():
+             github_service.set_commit_status(
+                 installation_id=installation_id,
+                 repo_full_name=repo_full_name,
+                 commit_sha=commit_sha,
+                 state="error",
+                 description=f"Internal error during checks: {str(e)[:50]}"
+             )
 
 @app.get("/")
 def read_root():

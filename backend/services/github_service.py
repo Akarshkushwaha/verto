@@ -52,3 +52,19 @@ class GitHubService:
             context=context,
             target_url="https://verto.dev" # Can update to real dashboard URL later
         )
+
+    def get_pr_details(self, installation_id: int, repo_full_name: str, pr_number: int) -> dict:
+        client = self.get_installation_client(installation_id)
+        repo = client.get_repo(repo_full_name)
+        pr = repo.get_pull(pr_number)
+        
+        files = pr.get_files()
+        filenames = [f.filename for f in files]
+        diff_text = "\n".join([f.patch for f in files if f.patch])
+        
+        return {
+            "filenames": filenames,
+            "diff": diff_text,
+            "pr_title": pr.title,
+            "branch": pr.head.ref,
+        }
