@@ -1,11 +1,11 @@
 import os
 import asyncio
-from fastapi import FastAPI, Request, BackgroundTasks
+from fastapi import FastAPI, Request, BackgroundTasks, HTTPException
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 
 from checks import CheckRunner
-from services import GroqService, SlackService, DiscordService
+from services import GroqService, SlackService, DiscordService, GitHubService
 
 load_dotenv()
 
@@ -14,6 +14,7 @@ app = FastAPI(title="Verto API", description="Pre-deployment Check API", version
 # Initialize services
 check_runner = CheckRunner()
 groq_service = GroqService()
+github_service = GitHubService()
 slack_service = SlackService(webhook_url=os.getenv("SLACK_WEBHOOK_URL"))
 discord_service = DiscordService(webhook_url=os.getenv("DISCORD_WEBHOOK_URL"))
 
@@ -61,14 +62,12 @@ def read_root():
 
 @app.post("/webhooks/github")
 async def github_webhook(request: Request, background_tasks: BackgroundTasks):
-    """
-    Endpoint to receive GitHub webhooks.
-    """
-    try:
-        payload = await request.json()
-        event_type = request.headers.get("X-GitHub-Event")
+    signature = request.headers.get("X-Hub-Signature-256")
+    body = await request.body()
+    
+    if not github_service.verify_signature(body, signature):
+        raise HTTPException(status_code=401, detail="Invalid signature")
         
-        # For testing, we can accept any payload if event_type is not present
         if event_type == "pull_request" or event_type is None:
             action = payload.get("action", "opened")
             if action in ["opened", "synchronize", "ready_for_review"]:

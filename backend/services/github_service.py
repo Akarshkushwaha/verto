@@ -1,0 +1,54 @@
+import os
+import hmac
+import hashlib
+from github import Github, GithubIntegration
+
+class GitHubService:
+    def __init__(self):
+        self.app_id = os.environ.get("GITHUB_APP_ID")
+        self.webhook_secret = os.environ.get("GITHUB_WEBHOOK_SECRET", "")
+        
+        private_key_path = os.environ.get("GITHUB_PRIVATE_KEY_PATH", "github_app_private_key.pem")
+        try:
+            with open(private_key_path, "r") as f:
+                self.private_key = f.read()
+            self.integration = GithubIntegration(self.app_id, self.private_key)
+        except Exception as e:
+            print(f"Warning: Could not load GitHub private key: {e}")
+            self.integration = None
+
+    def verify_signature(self, payload_body: bytes, signature_header: str) -> bool:
+        if not signature_header:
+            return False
+            
+        hash_object = hmac.new(
+            self.webhook_secret.encode('utf-8'),
+            msg=payload_body,
+            digestmod=hashlib.sha256
+        )
+        expected_signature = "sha256=" + hash_object.hexdigest()
+        
+        return hmac.compare_digest(expected_signature, signature_header)
+        
+    def get_installation_client(self, installation_id: int) -> Github:
+        access_token = self.integration.get_access_token(installation_id).token
+        return Github(access_token)
+        
+    def set_commit_status(self, installation_id: int, repo_full_name: str, commit_sha: str, state: str, description: str, context: str = "Verto Deploy Check"):
+        """
+        state must be: 'error', 'failure', 'pending', or 'success'
+        """
+        if not self.integration:
+            print("GitHub Integration not configured. Skipping status update.")
+            return
+
+        client = self.get_installation_client(installation_id)
+        repo = client.get_repo(repo_full_name)
+        commit = repo.get_commit(commit_sha)
+        
+        commit.create_status(
+            state=state,
+            description=description,
+            context=context,
+            target_url="https://verto.dev" # Can update to real dashboard URL later
+        )
