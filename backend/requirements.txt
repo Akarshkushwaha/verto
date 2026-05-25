@@ -6,3 +6,8 @@ httpx
 groq
 sqlalchemy
 python-dotenv
+alembic
+psycopg2-binary
+PyGithub
+PyJWT
+cryptography
