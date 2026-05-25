@@ -62,20 +62,41 @@ def read_root():
 
 @app.post("/webhooks/github")
 async def github_webhook(request: Request, background_tasks: BackgroundTasks):
-    signature = request.headers.get("X-Hub-Signature-256")
-    body = await request.body()
-    
-    if not github_service.verify_signature(body, signature):
-        raise HTTPException(status_code=401, detail="Invalid signature")
+    try:
+        signature = request.headers.get("X-Hub-Signature-256")
+        body = await request.body()
         
-        if event_type == "pull_request" or event_type is None:
-            action = payload.get("action", "opened")
-            if action in ["opened", "synchronize", "ready_for_review"]:
+        if not github_service.verify_signature(body, signature):
+            raise HTTPException(status_code=401, detail="Invalid signature")
+            
+        payload = await request.json()
+        event_type = request.headers.get("X-GitHub-Event")
+        
+        if event_type == "pull_request":
+            action = payload.get("action")
+            if action in ["opened", "synchronize", "reopened", "ready_for_review"]:
+                installation_id = payload.get("installation", {}).get("id")
+                repo_full_name = payload.get("repository", {}).get("full_name")
+                pr = payload.get("pull_request", {})
+                commit_sha = pr.get("head", {}).get("sha")
+                
+                if installation_id and repo_full_name and commit_sha:
+                    github_service.set_commit_status(
+                        installation_id=installation_id,
+                        repo_full_name=repo_full_name,
+                        commit_sha=commit_sha,
+                        state="pending",
+                        description="Verto is running pre-deployment checks..."
+                    )
+                
                 background_tasks.add_task(process_pull_request, payload)
                 return JSONResponse(content={"status": "checks_triggered"}, status_code=202)
                 
         return JSONResponse(content={"status": "ignored"}, status_code=200)
+    except HTTPException:
+        raise
     except Exception as e:
+        print(f"Error handling webhook: {e}")
         return JSONResponse(content={"error": str(e)}, status_code=400)
 
 if __name__ == "__main__":
