@@ -1,5 +1,9 @@
 # 🚀 Verto
 
+![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
+![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/postgresql-4169e1?style=for-the-badge&logo=postgresql&logoColor=white)
+
 **Verto** is an automated, AI-powered pre-deployment safety checklist for modern engineering teams. 
 
 It acts as a native GitHub App that intercepts your Pull Requests, runs a battery of highly specific Check Engines to detect high-risk changes, and posts an AI-generated risk summary to your team's Slack or Discord. If a critical danger is detected, Verto automatically blocks the Pull Request from being merged.
