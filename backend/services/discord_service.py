@@ -1,4 +1,5 @@
 import httpx
+import os
 from typing import Dict, Any, List
 
 class DiscordService:
