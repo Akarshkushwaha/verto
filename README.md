@@ -3,35 +3,36 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
 ![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/postgresql-4169e1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Clerk](https://img.shields.io/badge/Clerk-6C47FF?style=for-the-badge&logo=clerk&logoColor=white)
 
 **Verto** is an automated, AI-powered pre-deployment safety checklist for modern engineering teams. 
 
-It acts as a native GitHub App that intercepts your Pull Requests, runs a battery of highly specific Check Engines to detect high-risk changes, and posts an AI-generated risk summary to your team's Slack or Discord. If a critical danger is detected, Verto automatically blocks the Pull Request from being merged.
+It acts as a native GitHub App that intercepts your Pull Requests, runs a battery of highly specific Check Engines to detect high-risk changes, and posts an AI-generated risk summary directly on your PR and to your team's Slack or Discord. If a critical danger is detected, Verto automatically flags the Pull Request to prevent broken deployments.
 
 ### 🔗 Live Environments
 - **Frontend Dashboard:** [https://verto-phi.vercel.app](https://verto-phi.vercel.app)
-- **Backend API:** [https://verto-qvck.onrender.com/](https://verto-qvck.onrender.com/)
+- **GitHub App:** [Verto Deploy Checker](https://github.com/apps/verto-deploy-checker)
 
 ---
 
 ## ✨ Features
 
-- **GitHub App Integration**: Natively integrates with GitHub Webhooks to intercept `pull_request` events and instantly post Commit Status updates to block unsafe merges.
-- **5 Custom Check Engines**:
-  - 🔐 **Environment Variable Validator**: Ensures no `.env` variables were deleted without being removed from the codebase.
-  - 📝 **Rollback Plan Verifier**: Uses the Groq LLM to read the PR description and ensure the developer wrote a valid rollback plan.
-  - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`) in `.sql` or `alembic` migration files.
-  - 🚦 **Traffic Window Checker**: Integrates with Grafana to ensure traffic is below the safety threshold, and blocks high-risk deployments on Friday evenings or Weekends.
-  - 🏗️ **Infrastructure Diff Scanner**: Flags any changes to `.tf` (Terraform) or CDK files and alerts the DevOps team.
-- **ChatOps Notifications**: Sends an intelligent, LLM-generated summary of the PR's safety directly to your Slack and Discord channels.
+- **Zero-Config Setup**: Get up and running in under 2 minutes. Install the Verto GitHub App on your repository, and it automatically starts reviewing pull requests—no YAML configuration or CI changes needed.
+- **Automated GitHub PR Reviews**: Natively integrates with GitHub Webhooks to intercept `pull_request` events, running checks in parallel and posting a structured summary comment directly on the PR.
+- **AI-Powered Check Engines**:
+  - 🔐 **Environment Variable Validator**: Ensures no `.env` variables were added or deleted without being properly handled in the codebase.
+  - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`, changing primary keys) in migration files.
+  - ⚡ **Performance Checks**: Catches N+1 query patterns and inefficient loops that could silently degrade your application's performance.
+- **Modern Dashboard & Authentication**: A beautiful, real-time Next.js dashboard secured by **Clerk** to visualize deployment safety, check breakdowns, and historical PR results.
+- **ChatOps Notifications**: Sends intelligent, LLM-generated summaries of the PR's safety directly to your Slack and Discord channels.
 - **Serverless PostgreSQL Database**: Uses Neon DB to permanently persist the history of all deploy checks and engine findings.
-- **Next.js Dashboard**: A beautiful, real-time interface to visualize deployment safety, blocked PRs, and historical check results.
 
 ## 🛠️ Tech Stack
 
 ### Frontend (Dashboard)
 - **Framework**: Next.js (App Router)
-- **Styling**: Tailwind CSS
+- **Authentication**: Clerk
+- **Styling**: Tailwind CSS, Lucide Icons
 - **Deployment**: Vercel
 
 ### Backend (API & Webhooks)
@@ -50,6 +51,7 @@ It acts as a native GitHub App that intercepts your Pull Requests, runs a batter
 - PostgreSQL database
 - GitHub App credentials
 - Groq API Key
+- Clerk API Keys
 
 ### Backend Setup
 ```bash
@@ -73,6 +75,9 @@ uvicorn main:app --reload
 cd dashboard
 npm install
 
+# Set up Clerk and API environment variables
+cp .env.local.example .env.local
+
 # Start the dashboard
 npm run dev
 ```
@@ -80,4 +85,4 @@ npm run dev
 ## 🤝 Contributing
 Contributions, issues, and feature requests are welcome!
 
-Closes #1
+Resolves #8
