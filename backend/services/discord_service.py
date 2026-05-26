@@ -33,7 +33,7 @@ class DiscordService:
             checks_text += f"{emoji} **{result['check_name']}** — {result['finding']}\n"
             
         action_text = f"\n**{groq_summary.get('summary_text')}**\n"
-        report_link = f"[Full report](https://getverto.dev/deploys/{pr_info.get('pr_number')})"
+        report_link = f"[Full report]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/dashboard/history)"
 
         content = f"{header}{meta}{divider}{checks_text}{action_text}{report_link}"
 

@@ -63,7 +63,7 @@ class SlackService:
             "elements": [
                 {
                     "type": "mrkdwn",
-                    "text": f"<https://getverto.dev/deploys/{pr_info.get('pr_number')}|View Full Report →>"
+                    "text": f"<{os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/dashboard/history|View Full Report →>"
                 }
             ]
         })

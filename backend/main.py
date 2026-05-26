@@ -110,7 +110,7 @@ async def process_pull_request(payload: dict):
         for r in results:
             emoji = "✅" if r.status == "safe" else "⚠️" if r.status == "caution" else "🔴"
             comment_body += f"- {emoji} **{r.check_name}**: {r.finding}\n"
-        comment_body += f"\n[View Full Report on Verto Dashboard]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/deploys/{pr_number})"
+        comment_body += f"\n[View Full Report on Verto Dashboard]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/dashboard/history)"
         
         github_service.post_pr_comment(
             installation_id=installation_id,
