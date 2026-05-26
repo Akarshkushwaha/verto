@@ -19,15 +19,16 @@ export default function RootLayout({
     <ClerkProvider
       appearance={{
         variables: {
-          colorPrimary: "#10b981",
-          colorBackground: "#111827",
-          colorText: "#f1f5f9",
-          colorInputBackground: "#1f2937",
+          colorPrimary: "#2563eb",
+          colorBackground: "#ffffff",
+          colorText: "#111827",
+          colorInputBackground: "#ffffff",
+          colorInputText: "#111827",
         },
       }}
     >
-      <html lang="en" className="dark scroll-smooth">
-        <body className={`${inter.className} min-h-screen bg-gray-950 text-slate-100 antialiased selection:bg-emerald-500/30`}>
+      <html lang="en" className="scroll-smooth">
+        <body className={`${inter.className} min-h-screen bg-gray-50 text-gray-900 antialiased selection:bg-blue-500/30`}>
           {children}
         </body>
       </html>

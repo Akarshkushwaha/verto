@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════
-   VERTO — YC / Minimalist Developer Standard
+   VERTO — Clean Light Mode (Greptile/CodeRabbit style)
    ═══════════════════════════════════════════ */
 
 :root {
-  --bg-primary: #000000;
-  --bg-secondary: #0A0A0A;
-  --bg-card: #0A0A0A;
-  --bg-card-hover: #171717;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-active: rgba(255, 255, 255, 0.2);
-  --text-primary: #EDEDED;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
-  --accent-emerald: #10B981;
-  --accent-cyan: #06B6D4;
-  --accent-amber: #F59E0B;
-  --accent-rose: #EF4444;
+  --bg-primary: #f9fafb;
+  --bg-secondary: #f3f4f6;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafa;
+  --border-subtle: #e5e7eb;
+  --border-active: #d1d5db;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  
+  /* Brand accents */
+  --accent-primary: #2563eb; /* Strong Blue */
+  --accent-emerald: #10b981;
+  --accent-cyan: #06b6d4;
+  --accent-amber: #f59e0b;
+  --accent-rose: #ef4444;
 }
 
 /* Base resets */
@@ -31,43 +34,49 @@ body {
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
 
 /* ── Minimalist Cards ── */
 .glass-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
   transition: all 0.2s ease;
 }
 
 .glass-card:hover {
   border-color: var(--border-active);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
 }
 
 /* ── Subtle Badges ── */
 .badge-safe {
-  background: rgba(16, 185, 129, 0.1);
-  color: var(--accent-emerald);
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
 }
 
 .badge-danger {
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--accent-rose);
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 .badge-caution {
-  background: rgba(245, 158, 11, 0.1);
-  color: var(--accent-amber);
+  background: #fffbeb;
+  color: #d97706;
+  border: 1px solid #fde68a;
 }
 
 /* ── Active Nav Item ── */
 .nav-item-active {
-  background: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 500;
 }
 
 /* ── Table Rows ── */
@@ -75,11 +84,12 @@ body {
   transition: background 0.15s ease;
 }
 .table-row:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: #f9fafb;
 }
 
 /* ── Input Focus ── */
 input:focus {
   outline: none;
-  border-color: var(--text-secondary);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 1px #3b82f6;
 }
