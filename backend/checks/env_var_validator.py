@@ -20,7 +20,7 @@ class EnvVarValidator(BaseCheck):
         found_vars.update(re.findall(r'os\.getenv\([\'"]([A-Z0-9_]+)[\'"]\)', diff_text))
         
         # Mock production vars
-        prod_vars = ["DATABASE_URL", "API_KEY", "NODE_ENV"]
+        prod_vars = ["DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL"]
         
         missing_vars = [v for v in found_vars if v not in prod_vars]
         
