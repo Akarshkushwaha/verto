@@ -1,8 +1,22 @@
 "use client";
 
 import { Settings, Code, MessageSquare, Plus, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export default function SettingsPage() {
+  const [stats, setStats] = useState({ total_checks: 0 });
+
+  useEffect(() => {
+    async function fetchStats() {
+      try {
+        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+        const res = await fetch(`${API_URL}/api/stats`);
+        if (res.ok) setStats(await res.json());
+      } catch (err) {}
+    }
+    fetchStats();
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-end pb-4 border-b border-gray-200">
@@ -119,10 +133,10 @@ export default function SettingsPage() {
           <div className="glass-card p-6 bg-gradient-to-b from-blue-50/50 to-white border-blue-100">
             <h3 className="text-sm font-semibold text-gray-900 mb-2">Usage: Pro Plan</h3>
             <div className="w-full bg-gray-200 rounded-full h-1.5 mb-2 mt-4">
-              <div className="bg-blue-600 h-1.5 rounded-full w-3/4 shadow-sm"></div>
+              <div className="bg-blue-600 h-1.5 rounded-full shadow-sm transition-all duration-1000" style={{ width: `${Math.min((stats.total_checks / 10000) * 100, 100)}%` }}></div>
             </div>
             <div className="flex justify-between items-center text-xs text-gray-500 font-medium">
-              <span>7,420 checks</span>
+              <span>{stats.total_checks.toLocaleString()} checks</span>
               <span>10,000 limit</span>
             </div>
           </div>

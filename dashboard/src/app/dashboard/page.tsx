@@ -9,6 +9,11 @@ export default function Dashboard() {
   const { user } = useUser();
   const [stats, setStats] = useState({ total_checks: 0, safe_count: 0, danger_count: 0 });
   const [recentChecks, setRecentChecks] = useState<any[]>([]);
+  const [checkBreakdown, setCheckBreakdown] = useState<any[]>([
+    { label: 'Env Validation', color: 'bg-emerald-500', pct: 0 },
+    { label: 'DB Migration', color: 'bg-blue-500', pct: 0 },
+    { label: 'N+1 Queries', color: 'bg-amber-500', pct: 0 },
+  ]);
   const [loading, setLoading] = useState(true);
 
   const safeRate = stats.total_checks > 0 ? Math.round((stats.safe_count / stats.total_checks) * 100) : 0;
@@ -22,7 +27,36 @@ export default function Dashboard() {
           fetch(`${API_URL}/api/checks`)
         ]);
         if (statsRes.ok) setStats(await statsRes.json());
-        if (checksRes.ok) setRecentChecks((await checksRes.json()).slice(0, 6));
+        if (checksRes.ok) {
+          const allChecks = await checksRes.json();
+          setRecentChecks(allChecks.slice(0, 6));
+
+          // Calculate pass rate (safe) for each engine
+          let envTotal = 0, envSafe = 0;
+          let dbTotal = 0, dbSafe = 0;
+          let perfTotal = 0, perfSafe = 0;
+
+          allChecks.forEach((c: any) => {
+            (c.results || []).forEach((r: any) => {
+              if (r.check_name.includes('Env')) {
+                envTotal++;
+                if (r.status === 'safe') envSafe++;
+              } else if (r.check_name.includes('Database')) {
+                dbTotal++;
+                if (r.status === 'safe') dbSafe++;
+              } else if (r.check_name.includes('Traffic') || r.check_name.includes('Performance')) {
+                perfTotal++;
+                if (r.status === 'safe') perfSafe++;
+              }
+            });
+          });
+
+          setCheckBreakdown([
+            { label: 'Env Validation Pass Rate', color: 'bg-emerald-500', pct: envTotal > 0 ? Math.round((envSafe / envTotal) * 100) : 100 },
+            { label: 'DB Migration Pass Rate', color: 'bg-blue-500', pct: dbTotal > 0 ? Math.round((dbSafe / dbTotal) * 100) : 100 },
+            { label: 'Performance Checks Pass Rate', color: 'bg-amber-500', pct: perfTotal > 0 ? Math.round((perfSafe / perfTotal) * 100) : 100 },
+          ]);
+        }
       } catch (err) {
         console.error("Failed to fetch dashboard data:", err);
       } finally {
@@ -204,18 +238,14 @@ export default function Dashboard() {
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
             <h3 className="text-sm font-semibold text-gray-900 mb-4">Check Breakdown</h3>
             <div className="space-y-3">
-              {[
-                { label: 'Env Validation', color: 'bg-emerald-500', pct: stats.total_checks > 0 ? 80 : 0 },
-                { label: 'DB Migration', color: 'bg-blue-500', pct: stats.total_checks > 0 ? 65 : 0 },
-                { label: 'N+1 Queries', color: 'bg-amber-500', pct: stats.total_checks > 0 ? 40 : 0 },
-              ].map((item) => (
-                <div key={item.label}>
+              {checkBreakdown.map((item, index) => (
+                <div key={index}>
                   <div className="flex justify-between mb-1">
                     <span className="text-xs text-gray-600 font-medium">{item.label}</span>
                     <span className="text-xs text-gray-400">{item.pct}%</span>
                   </div>
                   <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className={`h-full ${item.color} rounded-full`} style={{ width: `${item.pct}%` }} />
+                    <div className={`h-full ${item.color} rounded-full transition-all duration-1000`} style={{ width: `${item.pct}%` }} />
                   </div>
                 </div>
               ))}
