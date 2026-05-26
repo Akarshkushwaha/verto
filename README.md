@@ -84,5 +84,3 @@ npm run dev
 
 ## 🤝 Contributing
 Contributions, issues, and feature requests are welcome!
-
-Resolves #8
