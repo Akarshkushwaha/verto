@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Circle, Check, ChevronRight, ExternalLink, GitBranch, Zap, ArrowRight } from "lucide-react";
 
 // Update this to your actual GitHub App slug if it's different
-const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker/installations/new";
+const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker";
 const DASHBOARD_URL = "https://verto-phi.vercel.app/dashboard";
 
 const steps = [
