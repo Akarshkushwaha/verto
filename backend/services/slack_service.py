@@ -68,7 +68,10 @@ class SlackService:
             ]
         })
 
-        payload = {"blocks": blocks}
+        payload = {
+            "text": f"Verto Deploy Check: {groq_summary.get('status')} - {groq_summary.get('summary_text')[:100]}...",
+            "blocks": blocks
+        }
 
         async with httpx.AsyncClient() as client:
             try:

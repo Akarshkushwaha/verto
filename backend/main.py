@@ -87,6 +87,25 @@ async def process_pull_request(payload: dict):
         print("Generating LLM summary via Groq...")
         summary = await groq_service.generate_summary(results_dict, pr_info)
 
+        # Post PR Comment on GitHub
+        print("Posting PR comment to GitHub...")
+        status_emoji = "🟢 SAFE" if overall_status == "success" else "🔴 DANGER"
+        comment_body = f"## 🚦 Verto Deploy Check: {status_emoji}\n\n"
+        comment_body += f"**Confidence Score:** {summary.get('confidence_score')}/100\n\n"
+        comment_body += f"### 🤖 AI Summary\n{summary.get('summary_text')}\n\n"
+        comment_body += "### 🔍 Check Engine Results\n"
+        for r in results:
+            emoji = "✅" if r.status == "safe" else "⚠️" if r.status == "caution" else "🔴"
+            comment_body += f"- {emoji} **{r.check_name}**: {r.finding}\n"
+        comment_body += f"\n[View Full Report on Verto Dashboard]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/deploys/{pr_number})"
+        
+        github_service.post_pr_comment(
+            installation_id=installation_id,
+            repo_full_name=repo_full_name,
+            pr_number=pr_number,
+            body=comment_body
+        )
+
         # Send notifications (Slack & Discord)
         print("Dispatching Slack and Discord notifications...")
         await asyncio.gather(

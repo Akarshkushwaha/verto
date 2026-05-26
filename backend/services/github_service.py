@@ -70,3 +70,13 @@ class GitHubService:
             "pr_title": pr.title,
             "branch": pr.head.ref,
         }
+
+    def post_pr_comment(self, installation_id: int, repo_full_name: str, pr_number: int, body: str):
+        if not self.integration:
+            return
+            
+        client = self.get_installation_client(installation_id)
+        repo = client.get_repo(repo_full_name)
+        pr = repo.get_pull(pr_number)
+        
+        pr.create_issue_comment(body)
