@@ -58,9 +58,9 @@ export default function LandingPage() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link href="/setup" className="px-8 py-3.5 text-base font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 flex items-center gap-2">
+            <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="px-8 py-3.5 text-base font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 flex items-center gap-2">
               Get started for free <ArrowRight className="w-4 h-4" />
-            </Link>
+            </a>
             <Link href="/setup" className="px-8 py-3.5 text-base font-semibold text-gray-700 bg-white border-2 border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all">
               See how it works
             </Link>
@@ -147,9 +147,9 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-12">
-            <Link href="/sign-up" className="inline-flex items-center gap-2 px-8 py-3.5 text-base font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200">
+            <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-8 py-3.5 text-base font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-200">
               Get started free <ArrowRight className="w-4 h-4" />
-            </Link>
+            </a>
           </div>
         </div>
       </section>
@@ -178,9 +178,9 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/sign-up" className="w-full text-center px-4 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors text-sm">
+              <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="w-full text-center px-4 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors text-sm">
                 Get started
-              </Link>
+              </a>
             </div>
 
             {/* Pro */}
@@ -201,9 +201,9 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/sign-up" className="w-full text-center px-4 py-3 bg-white text-blue-700 font-bold rounded-xl hover:bg-blue-50 transition-colors text-sm shadow-sm">
+              <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="w-full text-center px-4 py-3 bg-white text-blue-700 font-bold rounded-xl hover:bg-blue-50 transition-colors text-sm shadow-sm">
                 Start free trial
-              </Link>
+              </a>
             </div>
 
             {/* Enterprise */}
@@ -235,9 +235,9 @@ export default function LandingPage() {
         <div className="max-w-3xl mx-auto px-6 text-center">
           <h2 className="text-4xl font-extrabold text-white tracking-tight mb-4">Start shipping with confidence today.</h2>
           <p className="text-blue-100 text-lg mb-8">Get up and running in under 2 minutes. Free to start.</p>
-          <Link href="/sign-up" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-700 font-bold text-base rounded-xl hover:bg-blue-50 transition-colors shadow-lg">
+          <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-blue-700 font-bold text-base rounded-xl hover:bg-blue-50 transition-colors shadow-lg">
             Get started for free <ArrowRight className="w-4 h-4" />
-          </Link>
+          </a>
         </div>
       </section>
 
