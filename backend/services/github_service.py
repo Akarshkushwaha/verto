@@ -46,11 +46,13 @@ class GitHubService:
         repo = client.get_repo(repo_full_name)
         commit = repo.get_commit(commit_sha)
         
+        dashboard_url = os.environ.get("DASHBOARD_URL", "https://verto-phi.vercel.app")
+        
         commit.create_status(
             state=state,
             description=description,
             context=context,
-            target_url="https://verto.dev" # Can update to real dashboard URL later
+            target_url=dashboard_url
         )
 
     def get_pr_details(self, installation_id: int, repo_full_name: str, pr_number: int) -> dict:
