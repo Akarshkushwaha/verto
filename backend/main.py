@@ -2,6 +2,7 @@ import os
 import asyncio
 from fastapi import FastAPI, Request, BackgroundTasks, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 from checks import CheckRunner
@@ -10,6 +11,18 @@ from services import GroqService, SlackService, DiscordService, GitHubService
 load_dotenv()
 
 app = FastAPI(title="Verto API", description="Pre-deployment Check API", version="1.0.0")
+
+# CORS middleware — allow the Vercel frontend and local dev
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://verto-phi.vercel.app",
+        "http://localhost:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Initialize services
 check_runner = CheckRunner()
@@ -127,6 +140,82 @@ async def process_pull_request(payload: dict):
 @app.get("/")
 def read_root():
     return {"message": "Verto API is running"}
+
+
+@app.get("/api/stats")
+def get_stats():
+    """Return aggregate stats from the deploy_checks table."""
+    db = SessionLocal()
+    try:
+        from sqlalchemy import func
+        total_checks = db.query(func.count(DeployCheck.id)).scalar()
+        safe_count = db.query(func.count(DeployCheck.id)).filter(DeployCheck.status == "success").scalar()
+        danger_count = db.query(func.count(DeployCheck.id)).filter(DeployCheck.status == "failed").scalar()
+        return {"total_checks": total_checks, "safe_count": safe_count, "danger_count": danger_count}
+    finally:
+        db.close()
+
+
+@app.get("/api/checks")
+def get_checks():
+    """Return the 50 most recent deploy checks with their results."""
+    db = SessionLocal()
+    try:
+        checks = (
+            db.query(DeployCheck)
+            .order_by(DeployCheck.created_at.desc())
+            .limit(50)
+            .all()
+        )
+        out = []
+        for c in checks:
+            out.append({
+                "id": c.id,
+                "pr_number": c.pr_number,
+                "repo_name": c.repo_name,
+                "commit_sha": c.commit_sha,
+                "status": c.status,
+                "created_at": c.created_at.isoformat() if c.created_at else None,
+                "results": [
+                    {
+                        "check_name": r.check_name,
+                        "status": r.status,
+                        "details": r.details,
+                    }
+                    for r in c.results
+                ],
+            })
+        return out
+    finally:
+        db.close()
+
+
+@app.get("/api/checks/{check_id}")
+def get_check(check_id: int):
+    """Return a single deploy check with full results by ID."""
+    db = SessionLocal()
+    try:
+        c = db.query(DeployCheck).filter(DeployCheck.id == check_id).first()
+        if not c:
+            raise HTTPException(status_code=404, detail="Check not found")
+        return {
+            "id": c.id,
+            "pr_number": c.pr_number,
+            "repo_name": c.repo_name,
+            "commit_sha": c.commit_sha,
+            "status": c.status,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+            "results": [
+                {
+                    "check_name": r.check_name,
+                    "status": r.status,
+                    "details": r.details,
+                }
+                for r in c.results
+            ],
+        }
+    finally:
+        db.close()
 
 @app.post("/webhooks/github")
 async def github_webhook(request: Request, background_tasks: BackgroundTasks):
