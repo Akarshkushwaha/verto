@@ -9,28 +9,30 @@ export default async function LandingPage() {
     <div className="min-h-screen bg-white">
       {/* Navbar */}
       <nav className="flex items-center justify-between px-8 py-4 max-w-7xl mx-auto border-b border-gray-100">
-        <div className="flex items-center gap-2">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-900">
+        <Link href="/" className="flex items-center gap-2 group">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-900 group-hover:text-blue-600 transition-colors">
             <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
             <line x1="12" y1="22" x2="12" y2="15.5"></line>
             <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
             <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
             <line x1="12" y1="2" x2="12" y2="8.5"></line>
           </svg>
-          <span className="text-xl font-bold tracking-tight text-gray-900">Verto</span>
-        </div>
+          <span className="text-xl font-bold tracking-tight text-gray-900 group-hover:text-blue-600 transition-colors">Verto</span>
+        </Link>
         <div className="flex items-center gap-4">
-          <Link href="https://github.com/Akarshkushwaha/verto" target="_blank" className="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
-            GitHub
-          </Link>
           {userId ? (
             <Link href="/dashboard" className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
               Go to Dashboard
             </Link>
           ) : (
-            <Link href="/sign-in" className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
-              Sign In
-            </Link>
+            <>
+              <Link href="/sign-in" className="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
+                Log in
+              </Link>
+              <Link href="/sign-up" className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm">
+                Sign up
+              </Link>
+            </>
           )}
         </div>
       </nav>
@@ -55,11 +57,8 @@ export default async function LandingPage() {
         </p>
         
         <div className="flex items-center justify-center gap-4 flex-col sm:flex-row">
-          <Link href="/dashboard" className="px-8 py-3 text-base font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all shadow-sm hover:shadow flex items-center gap-2">
+          <Link href={userId ? "/dashboard" : "/sign-up"} className="px-8 py-3 text-base font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-all shadow-sm hover:shadow flex items-center gap-2">
             Get Started <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="https://github.com/Akarshkushwaha/verto" target="_blank" className="px-8 py-3 text-base font-semibold text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all shadow-sm">
-            View Documentation
           </Link>
         </div>
       </main>
