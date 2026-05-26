@@ -18,16 +18,16 @@ export function Sidebar() {
   return (
     <div className="w-64 bg-white flex flex-col h-screen relative z-20">
       <div className="p-6 pb-2">
-        <div className="flex items-center gap-2 mb-1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-gray-900">
+        <Link href="/" className="flex items-center gap-2 mb-1 group w-fit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-gray-900 group-hover:text-blue-600 transition-colors">
             <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
             <line x1="12" y1="22" x2="12" y2="15.5"></line>
             <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
             <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
             <line x1="12" y1="2" x2="12" y2="8.5"></line>
           </svg>
-          <h1 className="text-lg font-bold tracking-tight text-gray-900">Verto</h1>
-        </div>
+          <h1 className="text-lg font-bold tracking-tight text-gray-900 group-hover:text-blue-600 transition-colors">Verto</h1>
+        </Link>
       </div>
       
       <nav className="flex-1 px-3 space-y-1 mt-6">
