@@ -2,17 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Settings, History, Activity, Zap, CheckCircle2 } from 'lucide-react';
-import { UserButton, useUser } from '@clerk/nextjs';
+import { Home, Settings, History, Activity, Zap, CheckCircle2, LogOut } from 'lucide-react';
+import { UserButton, SignOutButton, useUser } from '@clerk/nextjs';
 
 export function Sidebar() {
   const pathname = usePathname();
   const { user } = useUser();
 
   const navItems = [
-    { name: 'Dashboard', href: '/', icon: Home },
-    { name: 'Deploy History', href: '/history', icon: History },
-    { name: 'Team Settings', href: '/settings', icon: Settings },
+    { name: 'Dashboard', href: '/dashboard', icon: Home },
+    { name: 'Deploy History', href: '/dashboard/history', icon: History },
+    { name: 'Team Settings', href: '/dashboard/settings', icon: Settings },
   ];
 
   return (
@@ -52,22 +52,31 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="p-4 flex items-center gap-3 transition-colors hover:bg-gray-50 cursor-pointer mt-auto border-t border-gray-200">
-        <UserButton 
-          appearance={{
-            elements: {
-              avatarBox: "w-8 h-8 rounded-full shadow-sm"
-            }
-          }}
-        />
-        <div className="flex flex-col">
-          <span className="text-sm font-medium text-gray-900 leading-tight">
-            {user?.firstName || 'Developer'}
-          </span>
-          <span className="text-xs text-gray-500">
-            {user?.primaryEmailAddress?.emailAddress || 'Pro Plan'}
-          </span>
+      <div className="p-4 border-t border-gray-200">
+        <div className="flex items-center gap-3 mb-4">
+          <UserButton 
+            appearance={{
+              elements: {
+                avatarBox: "w-8 h-8 rounded-full shadow-sm"
+              }
+            }}
+          />
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-gray-900 leading-tight">
+              {user?.firstName || 'Developer'}
+            </span>
+            <span className="text-xs text-gray-500">
+              {user?.primaryEmailAddress?.emailAddress || 'Pro Plan'}
+            </span>
+          </div>
         </div>
+        
+        <SignOutButton redirectUrl="/">
+          <button className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors border border-transparent">
+            <LogOut className="w-4 h-4" />
+            Sign Out
+          </button>
+        </SignOutButton>
       </div>
     </div>
   );
