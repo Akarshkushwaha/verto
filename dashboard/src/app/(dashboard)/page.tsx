@@ -34,130 +34,100 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <div className="space-y-8">
-      <div className="flex justify-between items-end">
+    <div className="space-y-6">
+      <div className="flex justify-between items-end pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-            <Activity className="w-8 h-8 text-emerald-400" />
-            Verto Command Center
-          </h1>
-          <p className="text-slate-400 mt-2">Real-time overview of your deployment health.</p>
+          <h1 className="text-2xl font-semibold text-white tracking-tight">Overview</h1>
         </div>
       </div>
       
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="glass-card p-6 stat-card-violet delay-100 animate-fade-in-up">
-          <div className="flex justify-between items-start">
-            <div>
-              <h3 className="text-sm font-medium text-slate-400 mb-1">Total PRs Scanned</h3>
-              <div className="flex items-baseline gap-2">
-                <p className="text-4xl font-bold text-white">
-                  {loading ? <span className="animate-pulse">--</span> : stats.total_checks}
-                </p>
-              </div>
-            </div>
-            <div className="p-3 bg-violet-500/10 rounded-lg">
-              <Activity className="w-6 h-6 text-violet-400" />
-            </div>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="glass-card p-5">
+          <h3 className="text-sm font-medium text-slate-400 mb-2 flex items-center gap-2">
+            <Activity className="w-4 h-4" /> Total Checks
+          </h3>
+          <p className="text-3xl font-semibold text-white">
+            {loading ? <span className="animate-pulse opacity-50">--</span> : stats.total_checks}
+          </p>
         </div>
 
-        <div className="glass-card p-6 stat-card-emerald delay-200 animate-fade-in-up">
-          <div className="flex justify-between items-start">
-            <div>
-              <h3 className="text-sm font-medium text-slate-400 mb-1">Safe to Deploy</h3>
-              <div className="flex items-baseline gap-2">
-                <p className="text-4xl font-bold text-emerald-400 drop-shadow-[0_0_10px_rgba(16,185,129,0.3)]">
-                  {loading ? <span className="animate-pulse">--</span> : stats.safe_count}
-                </p>
-              </div>
-            </div>
-            <div className="p-3 bg-emerald-500/10 rounded-lg">
-              <ShieldCheck className="w-6 h-6 text-emerald-400" />
-            </div>
-          </div>
+        <div className="glass-card p-5">
+          <h3 className="text-sm font-medium text-slate-400 mb-2 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-500" /> Safe
+          </h3>
+          <p className="text-3xl font-semibold text-white">
+            {loading ? <span className="animate-pulse opacity-50">--</span> : stats.safe_count}
+          </p>
         </div>
 
-        <div className="glass-card p-6 stat-card-rose delay-300 animate-fade-in-up">
-          <div className="flex justify-between items-start">
-            <div>
-              <h3 className="text-sm font-medium text-slate-400 mb-1">Blocked / Danger</h3>
-              <div className="flex items-baseline gap-2">
-                <p className="text-4xl font-bold text-rose-400 drop-shadow-[0_0_10px_rgba(244,63,94,0.3)]">
-                  {loading ? <span className="animate-pulse">--</span> : stats.danger_count}
-                </p>
-              </div>
-            </div>
-            <div className="p-3 bg-rose-500/10 rounded-lg">
-              <AlertTriangle className="w-6 h-6 text-rose-400" />
-            </div>
-          </div>
+        <div className="glass-card p-5">
+          <h3 className="text-sm font-medium text-slate-400 mb-2 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-500" /> Blocked
+          </h3>
+          <p className="text-3xl font-semibold text-white">
+            {loading ? <span className="animate-pulse opacity-50">--</span> : stats.danger_count}
+          </p>
         </div>
       </div>
       
       {/* Recent Activity */}
-      <div className="glass-card p-6 delay-400 animate-fade-in-up">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-white">Recent Deploy Checks</h2>
-          <Link href="/history" className="text-sm text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors">
-            View All <ChevronRight className="w-4 h-4" />
+      <div className="glass-card p-0 mt-8 overflow-hidden">
+        <div className="flex items-center justify-between p-5 border-b border-white/10">
+          <h2 className="text-lg font-medium text-white">Recent Checks</h2>
+          <Link href="/history" className="text-sm text-slate-400 hover:text-white transition-colors">
+            View all →
           </Link>
         </div>
         
         {loading ? (
-          <div className="space-y-4">
+          <div className="p-5 space-y-4">
             {[1, 2, 3].map(i => (
-              <div key={i} className="h-16 bg-white/5 rounded-lg animate-pulse" />
+              <div key={i} className="h-12 bg-white/5 rounded-md animate-pulse" />
             ))}
           </div>
         ) : recentChecks.length === 0 ? (
-          <div className="text-center py-12 border border-dashed border-white/10 rounded-xl bg-black/20">
-            <GitPullRequest className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-            <p className="text-slate-400">No recent checks found.</p>
-            <p className="text-sm text-slate-500 mt-1">Connect your GitHub App to start analyzing PRs.</p>
+          <div className="text-center py-16 border-t border-white/5">
+            <GitPullRequest className="w-8 h-8 text-slate-600 mx-auto mb-3" />
+            <p className="text-slate-400 text-sm">No recent checks found.</p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-white/10">
             {recentChecks.map((check: any) => (
               <Link 
                 href={`/history`}
                 key={check.id} 
-                className="flex items-center justify-between p-4 bg-black/20 hover:bg-white/5 border border-white/5 rounded-xl transition-all group table-row cursor-pointer"
+                className="flex items-center justify-between p-4 hover:bg-white/5 transition-colors group cursor-pointer"
               >
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-full ${
-                    check.status === 'success' ? 'bg-emerald-500/10 text-emerald-400' : 
-                    check.status === 'failed' ? 'bg-rose-500/10 text-rose-400' : 'bg-slate-500/10 text-slate-400'
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 rounded-md border ${
+                    check.status === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 
+                    check.status === 'failed' ? 'bg-rose-500/10 border-rose-500/20 text-rose-500' : 'bg-slate-500/10 border-slate-500/20 text-slate-400'
                   }`}>
-                    {check.status === 'success' ? <ShieldCheck className="w-5 h-5" /> : 
-                     check.status === 'failed' ? <XCircle className="w-5 h-5" /> : <Activity className="w-5 h-5" />}
+                    {check.status === 'success' ? <ShieldCheck className="w-4 h-4" /> : 
+                     check.status === 'failed' ? <XCircle className="w-4 h-4" /> : <Activity className="w-4 h-4" />}
                   </div>
                   <div>
-                    <h4 className="text-white font-medium flex items-center gap-2">
+                    <h4 className="text-white text-sm font-medium flex items-center gap-2">
                       {check.repo_name}
-                      <span className="text-xs text-slate-500 font-mono">#{check.pr_number}</span>
+                      <span className="text-slate-500 font-mono">#{check.pr_number}</span>
                     </h4>
-                    <p className="text-sm text-slate-400 mt-0.5 font-mono">
-                      {check.commit_sha.substring(0, 7)}
-                    </p>
                   </div>
                 </div>
                 
                 <div className="flex items-center gap-4">
-                  <div className="flex -space-x-2">
-                    {/* Tiny dots representing individual check results */}
+                  <div className="flex gap-1.5">
                     {(check.results || []).slice(0, 5).map((r: any, idx: number) => (
-                      <div key={idx} className={`w-3 h-3 rounded-full border border-[#151c2c] ${
-                        r.status === 'safe' ? 'bg-emerald-400' : 
-                        r.status === 'danger' ? 'bg-rose-400' : 'bg-amber-400'
+                      <div key={idx} className={`w-1.5 h-1.5 rounded-full ${
+                        r.status === 'safe' ? 'bg-emerald-500' : 
+                        r.status === 'danger' ? 'bg-rose-500' : 'bg-amber-500'
                       }`} title={r.check_name} />
                     ))}
                   </div>
-                  <span className="text-xs text-slate-500 w-24 text-right">
-                    {new Date(check.created_at).toLocaleDateString()}
+                  <span className="text-xs text-slate-500 font-mono w-20 text-right">
+                    {check.commit_sha.substring(0, 7)}
                   </span>
-                  <ChevronRight className="w-5 h-5 text-slate-600 group-hover:text-emerald-400 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-white transition-colors" />
                 </div>
               </Link>
             ))}
