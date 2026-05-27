@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, JSON
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, JSON, Boolean
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 import datetime
@@ -29,3 +29,12 @@ class CheckResult(Base):
     details = Column(JSON)
     
     deploy_check = relationship("DeployCheck", backref="results")
+
+class CustomRule(Base):
+    __tablename__ = "custom_rules"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, index=True)
+    regex_pattern = Column(String)
+    failure_level = Column(String) # danger, caution
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

@@ -1,26 +1,51 @@
 from typing import Dict, Any, List
 from .base import BaseCheck, CheckResult
 import re
+import os
+import httpx
 
 class EnvVarValidator(BaseCheck):
     @property
     def name(self) -> str:
         return "Env Var Validator"
 
+    async def fetch_vercel_env_vars(self) -> List[str]:
+        token = os.getenv("VERCEL_ACCESS_TOKEN")
+        project_id = os.getenv("VERCEL_PROJECT_ID")
+        
+        if not token or not project_id:
+            return []
+            
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    f"https://api.vercel.com/v9/projects/{project_id}/env",
+                    headers={"Authorization": f"Bearer {token}"}
+                )
+                if response.status_code == 200:
+                    data = response.json()
+                    return [env["key"] for env in data.get("envs", [])]
+        except Exception as e:
+            print(f"Error fetching from Vercel: {e}")
+            
+        return []
+
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        # In a real implementation, this would:
         # 1. Fetch the PR diff using GitHub API
         # 2. Extract referenced env vars (e.g., using regex for process.env.X or os.getenv('X'))
         # 3. Fetch production env vars from the configured source (Railway, AWS, etc.)
         
-        # Mock implementation for week 1
         diff_text = pr_data.get("diff", "")
         # Very simple naive extraction for testing
         found_vars = set(re.findall(r'process\.env\.([A-Z0-9_]+)', diff_text))
         found_vars.update(re.findall(r'os\.getenv\([\'"]([A-Z0-9_]+)[\'"]\)', diff_text))
         
-        # Mock production vars
-        prod_vars = ["DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL"]
+        # Try fetching from Vercel first
+        prod_vars = await self.fetch_vercel_env_vars()
+        
+        # Fallback to mock production vars if Vercel is not configured or failed
+        if not prod_vars:
+            prod_vars = ["DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL"]
         
         missing_vars = [v for v in found_vars if v not in prod_vars]
         

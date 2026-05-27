@@ -32,7 +32,7 @@ slack_service = SlackService(webhook_url=os.getenv("SLACK_WEBHOOK_URL"))
 discord_service = DiscordService(webhook_url=os.getenv("DISCORD_WEBHOOK_URL"))
 
 from db import SessionLocal
-from models import DeployCheck, CheckResult, Team
+from models import DeployCheck, CheckResult, Team, CustomRule
 
 async def process_pull_request(payload: dict):
     repo_name = payload.get("repository", {}).get("name", "unknown-repo")
@@ -140,6 +140,51 @@ async def process_pull_request(payload: dict):
 @app.get("/")
 def read_root():
     return {"message": "Verto API is running"}
+
+@app.get("/api/rules")
+def get_rules():
+    db = SessionLocal()
+    try:
+        rules = db.query(CustomRule).all()
+        return [{"id": r.id, "name": r.name, "regex_pattern": r.regex_pattern, "failure_level": r.failure_level, "is_active": r.is_active} for r in rules]
+    finally:
+        db.close()
+
+from pydantic import BaseModel
+class RuleCreate(BaseModel):
+    name: str
+    regex_pattern: str
+    failure_level: str
+
+@app.post("/api/rules")
+def create_rule(rule: RuleCreate):
+    db = SessionLocal()
+    try:
+        new_rule = CustomRule(
+            name=rule.name,
+            regex_pattern=rule.regex_pattern,
+            failure_level=rule.failure_level,
+            is_active=True
+        )
+        db.add(new_rule)
+        db.commit()
+        db.refresh(new_rule)
+        return {"id": new_rule.id, "name": new_rule.name, "regex_pattern": new_rule.regex_pattern, "failure_level": new_rule.failure_level, "is_active": new_rule.is_active}
+    finally:
+        db.close()
+
+@app.delete("/api/rules/{rule_id}")
+def delete_rule(rule_id: int):
+    db = SessionLocal()
+    try:
+        rule = db.query(CustomRule).filter(CustomRule.id == rule_id).first()
+        if not rule:
+            raise HTTPException(status_code=404, detail="Rule not found")
+        db.delete(rule)
+        db.commit()
+        return {"status": "deleted"}
+    finally:
+        db.close()
 
 
 @app.get("/api/stats")

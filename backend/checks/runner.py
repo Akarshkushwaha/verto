@@ -5,6 +5,7 @@ from .rollback_plan_verifier import RollbackPlanVerifier
 from .db_migration_check import DBMigrationCheck
 from .traffic_window_check import TrafficWindowCheck
 from .infra_diff_check import InfraDiffCheck
+from .custom_rule_scanner import CustomRuleScanner
 import asyncio
 
 class CheckRunner:
@@ -14,7 +15,8 @@ class CheckRunner:
             RollbackPlanVerifier(),
             DBMigrationCheck(),
             TrafficWindowCheck(),
-            InfraDiffCheck()
+            InfraDiffCheck(),
+            CustomRuleScanner()
         ]
         
     async def run_all(self, pr_data: Dict[str, Any]) -> List[CheckResult]:
