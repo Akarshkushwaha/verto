@@ -45,7 +45,11 @@ class EnvVarValidator(BaseCheck):
         
         # Fallback to mock production vars if Vercel is not configured or failed
         if not prod_vars:
-            prod_vars = ["DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL"]
+            prod_vars = [
+                "DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL",
+                "SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", 
+                "VERCEL_ACCESS_TOKEN", "VERCEL_PROJECT_ID"
+            ]
         
         missing_vars = [v for v in found_vars if v not in prod_vars]
         
