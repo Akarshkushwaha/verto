@@ -31,23 +31,23 @@ export default function HistoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-end pb-4 border-b border-gray-200">
+      <div className="flex justify-between items-end pb-4 border-b border-white/10">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Deploy History</h1>
+          <h1 className="text-2xl font-bold text-white tracking-tight">Deploy History</h1>
         </div>
       </div>
 
       {/* Controls */}
       <div className="flex gap-3">
         <div className="flex-1 relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
           <input 
             type="text" 
             placeholder="Search checks by repo or commit..." 
-            className="w-full bg-white border border-gray-300 rounded-lg py-2 pl-9 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-400 shadow-sm"
+            className="w-full bg-black/50 border border-white/10 rounded-lg py-2 pl-9 pr-4 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-500 shadow-sm"
           />
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:text-gray-900 hover:bg-gray-50 transition-all font-medium shadow-sm">
+        <button className="flex items-center gap-2 px-4 py-2 bg-[#16181D] border border-white/10 rounded-lg text-sm text-gray-300 hover:text-white hover:bg-[#1A1C23] transition-all font-medium shadow-sm">
           <Filter className="w-4 h-4" /> Filter
         </button>
       </div>
@@ -57,7 +57,7 @@ export default function HistoryPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-200 bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <tr className="border-b border-white/10 bg-black/40 text-xs font-semibold text-gray-400 uppercase tracking-wider">
                 <th className="p-4">Status</th>
                 <th className="p-4">Repository</th>
                 <th className="p-4">Commit</th>
@@ -65,12 +65,12 @@ export default function HistoryPage() {
                 <th className="p-4"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-sm bg-white">
+            <tbody className="divide-y divide-white/5 text-sm bg-transparent">
               {loading ? (
                 [1, 2, 3, 4].map(i => (
                   <tr key={i}>
                     <td colSpan={5} className="p-4">
-                      <div className="h-6 bg-gray-100 rounded animate-pulse w-full" />
+                      <div className="h-6 bg-[#1A1C23] rounded animate-pulse w-full" />
                     </td>
                   </tr>
                 ))
@@ -84,7 +84,7 @@ export default function HistoryPage() {
                 checks.map((check: any) => (
                   <React.Fragment key={check.id}>
                     <tr 
-                      className="hover:bg-gray-50 transition-colors cursor-pointer group table-row"
+                      className="hover:bg-white/5 transition-colors cursor-pointer group table-row"
                       onClick={() => toggleExpand(check.id)}
                     >
                       <td className="p-4">
@@ -98,38 +98,38 @@ export default function HistoryPage() {
                         </div>
                       </td>
                       <td className="p-4">
-                        <div className="font-semibold text-gray-900 flex items-center gap-2">
+                        <div className="font-semibold text-white flex items-center gap-2">
                           {check.repo_name}
-                          <span className="text-gray-400 font-mono text-xs font-normal">#{check.pr_number}</span>
+                          <span className="text-gray-500 font-mono text-xs font-normal">#{check.pr_number}</span>
                         </div>
                       </td>
-                      <td className="p-4 font-mono text-gray-500">
+                      <td className="p-4 font-mono text-gray-400">
                         {check.commit_sha.substring(0, 7)}
                       </td>
-                      <td className="p-4 text-gray-500">
+                      <td className="p-4 text-gray-400">
                         {new Date(check.created_at).toLocaleString()}
                       </td>
                       <td className="p-4 text-right">
                         {expandedId === check.id ? 
-                          <ChevronUp className="w-5 h-5 text-gray-400 inline-block" /> : 
-                          <ChevronDown className="w-5 h-5 text-gray-400 inline-block group-hover:text-gray-600 transition-colors" />}
+                          <ChevronUp className="w-5 h-5 text-gray-500 inline-block" /> : 
+                          <ChevronDown className="w-5 h-5 text-gray-500 inline-block group-hover:text-gray-300 transition-colors" />}
                       </td>
                     </tr>
                     
                     {/* Expanded Details Row */}
                     {expandedId === check.id && (
-                      <tr className="bg-gray-50/80 border-b border-gray-200 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]">
+                      <tr className="bg-black/40 border-b border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.5)]">
                         <td colSpan={5} className="p-6 pl-8">
                           <div className="space-y-4 max-w-4xl">
                             {check.results?.map((r: any, idx: number) => (
-                              <div key={idx} className="flex gap-4 p-4 bg-white border border-gray-200 rounded-lg shadow-sm">
+                              <div key={idx} className="flex gap-4 p-4 bg-[#16181D] border border-white/10 rounded-lg shadow-sm">
                                 <div className="mt-0.5">
-                                  {r.status === 'safe' ? <ShieldCheck className="w-5 h-5 text-emerald-600" /> : 
-                                   r.status === 'danger' ? <XCircle className="w-5 h-5 text-rose-600" /> : <AlertTriangle className="w-5 h-5 text-amber-500" />}
+                                  {r.status === 'safe' ? <ShieldCheck className="w-5 h-5 text-[#00E676]" /> : 
+                                   r.status === 'danger' ? <XCircle className="w-5 h-5 text-[#FF3366]" /> : <AlertTriangle className="w-5 h-5 text-[#F59E0B]" />}
                                 </div>
                                 <div>
-                                  <div className="font-semibold text-gray-900 text-sm">{r.check_name}</div>
-                                  <div className="text-gray-600 text-sm mt-1 leading-relaxed">{r.details?.finding || 'No details provided.'}</div>
+                                  <div className="font-semibold text-gray-200 text-sm">{r.check_name}</div>
+                                  <div className="text-gray-400 text-sm mt-1 leading-relaxed">{r.details?.finding || 'No details provided.'}</div>
                                 </div>
                               </div>
                             ))}

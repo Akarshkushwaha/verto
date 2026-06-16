@@ -1,26 +1,26 @@
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════
-   VERTO — Clean Light Mode (Greptile/CodeRabbit style)
+   VERTO — Dark Mode Neo-Brutalism
    ═══════════════════════════════════════════ */
 
 :root {
-  --bg-primary: #f9fafb;
-  --bg-secondary: #f3f4f6;
-  --bg-card: #ffffff;
-  --bg-card-hover: #fafafa;
-  --border-subtle: #e5e7eb;
-  --border-active: #d1d5db;
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
+  --bg-primary: #0A0A0A;
+  --bg-secondary: #0F1115;
+  --bg-card: #16181D;
+  --bg-card-hover: #1A1C23;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(255, 255, 255, 0.2);
+  --text-primary: #F9FAFB;
+  --text-secondary: #9CA3AF;
+  --text-muted: #4B5563;
   
   /* Brand accents */
-  --accent-primary: #2563eb; /* Strong Blue */
-  --accent-emerald: #10b981;
-  --accent-cyan: #06b6d4;
-  --accent-amber: #f59e0b;
-  --accent-rose: #ef4444;
+  --accent-primary: #3B82F6; /* Neon Blue */
+  --accent-emerald: #00E676; /* Glowing Safe */
+  --accent-cyan: #06B6D4;
+  --accent-amber: #F59E0B;
+  --accent-rose: #FF3366; /* Pulsing Danger */
 }
 
 /* Base resets */
@@ -36,60 +36,71 @@ body {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #4B5563; }
 
-/* ── Minimalist Cards ── */
+/* ── Dark Glass Cards ── */
 .glass-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
+  box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .glass-card:hover {
+  background: var(--bg-card-hover);
   border-color: var(--border-active);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.6);
+  transform: translateY(-2px);
 }
 
-/* ── Subtle Badges ── */
+/* ── Glowing Badges ── */
 .badge-safe {
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: rgba(0, 230, 118, 0.1);
+  color: var(--accent-emerald);
+  border: 1px solid rgba(0, 230, 118, 0.3);
+  text-shadow: 0 0 8px rgba(0, 230, 118, 0.4);
+  box-shadow: 0 0 8px rgba(0, 230, 118, 0.1);
 }
 
 .badge-danger {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+  background: rgba(255, 51, 102, 0.1);
+  color: var(--accent-rose);
+  border: 1px solid rgba(255, 51, 102, 0.3);
+  text-shadow: 0 0 8px rgba(255, 51, 102, 0.4);
+  box-shadow: 0 0 8px rgba(255, 51, 102, 0.1);
 }
 
 .badge-caution {
-  background: #fffbeb;
-  color: #d97706;
-  border: 1px solid #fde68a;
+  background: rgba(245, 158, 11, 0.1);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  text-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.1);
 }
 
 /* ── Active Nav Item ── */
 .nav-item-active {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: rgba(255, 255, 255, 0.05);
+  color: #FFFFFF;
   font-weight: 500;
+  border-left: 2px solid var(--accent-primary);
 }
 
 /* ── Table Rows ── */
 .table-row {
-  transition: background 0.15s ease;
+  transition: background 0.2s ease;
 }
 .table-row:hover {
-  background: #f9fafb;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* ── Input Focus ── */
-input:focus {
+input:focus, select:focus {
   outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 1px #3b82f6;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary), 0 0 12px 0 rgba(59, 130, 246, 0.3);
 }
