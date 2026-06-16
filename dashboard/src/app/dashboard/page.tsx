@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { ShieldCheck, AlertTriangle, XCircle, Activity, ChevronRight, GitPullRequest, TrendingUp, Clock, CheckCircle2, ExternalLink } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, XCircle, Activity, ChevronRight, GitPullRequest, TrendingUp, Clock, CheckCircle2, ExternalLink, BarChart3, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
 
@@ -75,78 +75,70 @@ export default function Dashboard() {
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
             {user?.firstName ? `Welcome back, ${user.firstName} 👋` : 'Dashboard'}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Here's what's happening across your repositories.</p>
+          <p className="text-sm text-gray-500 mt-1">Here&apos;s what&apos;s happening across your repositories.</p>
         </div>
-        <Link href="/dashboard/history" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors shadow-sm">
+        <Link href="/dashboard/history" className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-all shadow-sm">
           <Clock className="w-4 h-4" /> View Full History
         </Link>
       </div>
 
-      {/* ── Stat Cards ── */}
+      {/* ── Stat Cards (Bento Grid) ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Checks */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        <div className="stat-card">
+          <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Total Checks</span>
-            <div className="w-8 h-8 bg-blue-50 border border-blue-100 rounded-lg flex items-center justify-center">
-              <Activity className="w-4 h-4 text-blue-600" />
+            <div className="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center">
+              <Activity className="w-4.5 h-4.5 text-blue-600" />
             </div>
           </div>
-          <div>
-            <p className="text-3xl font-extrabold text-gray-900">
-              {loading ? <span className="animate-pulse bg-gray-200 rounded h-8 w-12 inline-block" /> : stats.total_checks}
-            </p>
-            <p className="text-xs text-gray-400 mt-1">All time</p>
-          </div>
+          <p className="text-3xl font-extrabold text-gray-900 tracking-tight">
+            {loading ? <span className="animate-pulse bg-gray-100 rounded-lg h-9 w-14 inline-block" /> : stats.total_checks}
+          </p>
+          <p className="text-xs text-gray-400 mt-1.5">All time</p>
         </div>
 
-        {/* Safe */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        {/* Safe Deploys */}
+        <div className="stat-card">
+          <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Safe Deploys</span>
-            <div className="w-8 h-8 bg-emerald-50 border border-emerald-100 rounded-lg flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <div className="w-9 h-9 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <ShieldCheck className="w-4.5 h-4.5 text-emerald-600" />
             </div>
           </div>
-          <div>
-            <p className="text-3xl font-extrabold text-gray-900">
-              {loading ? <span className="animate-pulse bg-gray-200 rounded h-8 w-12 inline-block" /> : stats.safe_count}
-            </p>
-            <p className="text-xs text-emerald-600 mt-1 font-medium">✓ Passed all checks</p>
-          </div>
+          <p className="text-3xl font-extrabold text-gray-900 tracking-tight">
+            {loading ? <span className="animate-pulse bg-gray-100 rounded-lg h-9 w-14 inline-block" /> : stats.safe_count}
+          </p>
+          <p className="text-xs text-emerald-600 mt-1.5 font-medium">✓ Passed all checks</p>
         </div>
 
         {/* Blocked */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        <div className="stat-card">
+          <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Blocked</span>
-            <div className="w-8 h-8 bg-rose-50 border border-rose-100 rounded-lg flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
+            <div className="w-9 h-9 bg-red-50 rounded-xl flex items-center justify-center">
+              <AlertTriangle className="w-4.5 h-4.5 text-red-500" />
             </div>
           </div>
-          <div>
-            <p className="text-3xl font-extrabold text-gray-900">
-              {loading ? <span className="animate-pulse bg-gray-200 rounded h-8 w-12 inline-block" /> : stats.danger_count}
-            </p>
-            <p className="text-xs text-rose-500 mt-1 font-medium">Issues detected</p>
-          </div>
+          <p className="text-3xl font-extrabold text-gray-900 tracking-tight">
+            {loading ? <span className="animate-pulse bg-gray-100 rounded-lg h-9 w-14 inline-block" /> : stats.danger_count}
+          </p>
+          <p className="text-xs text-red-500 mt-1.5 font-medium">Issues detected</p>
         </div>
 
         {/* Safe Rate */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
+        <div className="stat-card">
+          <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Safe Rate</span>
-            <div className="w-8 h-8 bg-violet-50 border border-violet-100 rounded-lg flex items-center justify-center">
-              <TrendingUp className="w-4 h-4 text-violet-600" />
+            <div className="w-9 h-9 bg-violet-50 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-4.5 h-4.5 text-violet-600" />
             </div>
           </div>
-          <div>
-            <p className="text-3xl font-extrabold text-gray-900">
-              {loading ? <span className="animate-pulse bg-gray-200 rounded h-8 w-12 inline-block" /> : `${safeRate}%`}
-            </p>
-            <div className="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: `${safeRate}%` }} />
-            </div>
+          <p className="text-3xl font-extrabold text-gray-900 tracking-tight">
+            {loading ? <span className="animate-pulse bg-gray-100 rounded-lg h-9 w-14 inline-block" /> : `${safeRate}%`}
+          </p>
+          <div className="mt-2.5 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-full bg-gradient-to-r from-violet-500 to-violet-400 rounded-full transition-all duration-1000 ease-out" style={{ width: `${safeRate}%` }} />
           </div>
         </div>
       </div>
@@ -157,7 +149,7 @@ export default function Dashboard() {
         {/* Recent Checks — takes 2 columns */}
         <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-            <h2 className="text-base font-semibold text-gray-900">Recent Checks</h2>
+            <h2 className="text-sm font-semibold text-gray-900">Recent Checks</h2>
             <Link href="/dashboard/history" className="text-xs text-blue-600 hover:text-blue-700 font-semibold transition-colors">
               View all →
             </Link>
@@ -188,15 +180,15 @@ export default function Dashboard() {
                 <Link
                   href="/dashboard/history"
                   key={check.id}
-                  className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors group"
+                  className="flex items-center justify-between px-6 py-3.5 hover:bg-gray-50/80 transition-colors group"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <div className={`w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 ${
+                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                       check.status === 'success'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                        ? 'bg-emerald-50 text-emerald-600'
                         : check.status === 'failed'
-                        ? 'bg-rose-50 border-rose-200 text-rose-600'
-                        : 'bg-gray-100 border-gray-200 text-gray-500'
+                        ? 'bg-red-50 text-red-500'
+                        : 'bg-gray-50 text-gray-500'
                     }`}>
                       {check.status === 'success' ? <CheckCircle2 className="w-4 h-4" /> :
                        check.status === 'failed' ? <XCircle className="w-4 h-4" /> :
@@ -216,15 +208,15 @@ export default function Dashboard() {
                   </div>
 
                   <div className="flex items-center gap-3 flex-shrink-0">
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1">
                       {(check.results || []).slice(0, 5).map((r: any, idx: number) => (
                         <div key={idx} title={r.check_name} className={`w-2 h-2 rounded-full ${
                           r.status === 'safe' ? 'bg-emerald-400' :
-                          r.status === 'danger' ? 'bg-rose-400' : 'bg-amber-400'
+                          r.status === 'danger' ? 'bg-red-400' : 'bg-amber-400'
                         }`} />
                       ))}
                     </div>
-                    <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-gray-500 transition-colors" />
                   </div>
                 </Link>
               ))}
@@ -232,20 +224,23 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Quick Actions / Status sidebar */}
+        {/* Right Sidebar */}
         <div className="space-y-4">
           {/* Check breakdown */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">Check Breakdown</h3>
-            <div className="space-y-3">
+            <div className="flex items-center gap-2 mb-4">
+              <BarChart3 className="w-4 h-4 text-gray-400" />
+              <h3 className="text-sm font-semibold text-gray-900">Check Breakdown</h3>
+            </div>
+            <div className="space-y-4">
               {checkBreakdown.map((item, index) => (
                 <div key={index}>
-                  <div className="flex justify-between mb-1">
+                  <div className="flex justify-between mb-1.5">
                     <span className="text-xs text-gray-600 font-medium">{item.label}</span>
-                    <span className="text-xs text-gray-400">{item.pct}%</span>
+                    <span className="text-xs font-semibold text-gray-900">{item.pct}%</span>
                   </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className={`h-full ${item.color} rounded-full transition-all duration-1000`} style={{ width: `${item.pct}%` }} />
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className={`h-full ${item.color} rounded-full transition-all duration-1000 ease-out`} style={{ width: `${item.pct}%` }} />
                   </div>
                 </div>
               ))}
@@ -254,8 +249,11 @@ export default function Dashboard() {
 
           {/* Quick links */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-            <h3 className="text-sm font-semibold text-gray-900 mb-3">Quick Actions</h3>
-            <div className="space-y-2">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="w-4 h-4 text-gray-400" />
+              <h3 className="text-sm font-semibold text-gray-900">Quick Actions</h3>
+            </div>
+            <div className="space-y-1">
               {[
                 { label: 'Configure checks', href: '/dashboard/settings', icon: '⚙️' },
                 { label: 'View full history', href: '/dashboard/history', icon: '📋' },
@@ -264,7 +262,7 @@ export default function Dashboard() {
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors border border-transparent hover:border-gray-100"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
                 >
                   <span>{item.icon}</span>
                   {item.label}
