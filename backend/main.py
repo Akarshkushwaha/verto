@@ -1,6 +1,6 @@
 import os
 import asyncio
-from fastapi import FastAPI, Request, BackgroundTasks, HTTPException
+from fastapi import FastAPI, Request, BackgroundTasks, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -141,8 +141,10 @@ async def process_pull_request(payload: dict):
 def read_root():
     return {"message": "Verto API is running"}
 
+from auth import get_current_user
+
 @app.get("/api/rules")
-def get_rules():
+def get_rules(current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         rules = db.query(CustomRule).all()
@@ -157,7 +159,7 @@ class RuleCreate(BaseModel):
     failure_level: str
 
 @app.post("/api/rules")
-def create_rule(rule: RuleCreate):
+def create_rule(rule: RuleCreate, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         new_rule = CustomRule(
@@ -174,7 +176,7 @@ def create_rule(rule: RuleCreate):
         db.close()
 
 @app.delete("/api/rules/{rule_id}")
-def delete_rule(rule_id: int):
+def delete_rule(rule_id: int, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         rule = db.query(CustomRule).filter(CustomRule.id == rule_id).first()
@@ -188,7 +190,7 @@ def delete_rule(rule_id: int):
 
 
 @app.get("/api/stats")
-def get_stats():
+def get_stats(current_user: dict = Depends(get_current_user)):
     """Return aggregate stats from the deploy_checks table."""
     db = SessionLocal()
     try:
@@ -202,7 +204,7 @@ def get_stats():
 
 
 @app.get("/api/checks")
-def get_checks():
+def get_checks(current_user: dict = Depends(get_current_user)):
     """Return the 50 most recent deploy checks with their results."""
     db = SessionLocal()
     try:
@@ -236,7 +238,7 @@ def get_checks():
 
 
 @app.get("/api/checks/{check_id}")
-def get_check(check_id: int):
+def get_check(check_id: int, current_user: dict = Depends(get_current_user)):
     """Return a single deploy check with full results by ID."""
     db = SessionLocal()
     try:

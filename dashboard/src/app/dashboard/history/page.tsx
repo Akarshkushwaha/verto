@@ -2,17 +2,21 @@
 
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, XCircle, Search, Filter, ChevronDown, ChevronUp, Activity, Clock } from 'lucide-react';
+import { useAuth } from '@clerk/nextjs';
 
 export default function HistoryPage() {
   const [checks, setChecks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const { getToken } = useAuth();
 
   useEffect(() => {
     async function fetchData() {
       try {
+        const token = await getToken();
+        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const res = await fetch(`${API_URL}/api/checks`);
+        const res = await fetch(`${API_URL}/api/checks`, { headers });
         if (res.ok) {
           setChecks(await res.json());
         }

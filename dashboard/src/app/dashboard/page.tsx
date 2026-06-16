@@ -3,10 +3,11 @@
 import { useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, XCircle, Activity, ChevronRight, GitPullRequest, TrendingUp, Clock, CheckCircle2, ExternalLink, BarChart3, Zap } from 'lucide-react';
 import Link from 'next/link';
-import { useUser } from '@clerk/nextjs';
+import { useUser, useAuth } from '@clerk/nextjs';
 
 export default function Dashboard() {
   const { user } = useUser();
+  const { getToken } = useAuth();
   const [stats, setStats] = useState({ total_checks: 0, safe_count: 0, danger_count: 0 });
   const [recentChecks, setRecentChecks] = useState<any[]>([]);
   const [checkBreakdown, setCheckBreakdown] = useState<any[]>([
@@ -21,10 +22,12 @@ export default function Dashboard() {
   useEffect(() => {
     async function fetchData() {
       try {
+        const token = await getToken();
+        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         const [statsRes, checksRes] = await Promise.all([
-          fetch(`${API_URL}/api/stats`),
-          fetch(`${API_URL}/api/checks`)
+          fetch(`${API_URL}/api/stats`, { headers }),
+          fetch(`${API_URL}/api/checks`, { headers })
         ]);
         if (statsRes.ok) setStats(await statsRes.json());
         if (checksRes.ok) {

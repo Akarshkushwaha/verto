@@ -129,7 +129,7 @@ export default function SetupPage() {
               {activeStep === 1 && (
                 <div className="px-6 pb-6 border-t border-gray-100 pt-5">
                   <p className="text-sm text-gray-600 mb-4">
-                    You're already here! Your Verto account is linked to your GitHub or email via Clerk. Your dashboard is ready to display check results as soon as you install the GitHub App.
+                    You&apos;re already here! Your Verto account is linked to your GitHub or email via Clerk. Your dashboard is ready to display check results as soon as you install the GitHub App.
                   </p>
                   <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-xl">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 flex-shrink-0" />
@@ -207,11 +207,11 @@ export default function SetupPage() {
               {activeStep === 3 && (
                 <div className="px-6 pb-6 border-t border-gray-100 pt-5 space-y-4">
                   <p className="text-sm text-gray-600">
-                    That's it! Zero configuration required. Verto is now listening for pull requests in your installed repositories.
+                    That&apos;s it! Zero configuration required. Verto is now listening for pull requests in your installed repositories.
                   </p>
                   
                   <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-xl">
-                    <h3 className="font-bold text-emerald-800 mb-2">🎉 You're all set!</h3>
+                    <h3 className="font-bold text-emerald-800 mb-2">🎉 You&apos;re all set!</h3>
                     <p className="text-sm text-emerald-700 mb-4">
                       Open a new pull request in your repository. Verto will automatically run its AI checks in parallel and post a structured comment directly on the PR with the results.
                     </p>

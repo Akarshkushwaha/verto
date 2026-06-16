@@ -2,8 +2,10 @@
 
 import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@clerk/nextjs';
 
 export default function SettingsPage() {
+  const { getToken } = useAuth();
   const [stats, setStats] = useState({ total_checks: 0 });
   const [rules, setRules] = useState<any[]>([]);
   const [newRule, setNewRule] = useState({ name: '', regex_pattern: '', failure_level: 'danger' });
@@ -45,10 +47,12 @@ export default function SettingsPage() {
   useEffect(() => {
     async function fetchData() {
       try {
+        const token = await getToken();
+        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         const [statsRes, rulesRes] = await Promise.all([
-          fetch(`${API_URL}/api/stats`),
-          fetch(`${API_URL}/api/rules`)
+          fetch(`${API_URL}/api/stats`, { headers }),
+          fetch(`${API_URL}/api/rules`, { headers })
         ]);
         if (statsRes.ok) setStats(await statsRes.json());
         if (rulesRes.ok) setRules(await rulesRes.json());
@@ -60,10 +64,12 @@ export default function SettingsPage() {
   const handleAddRule = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const token = await getToken();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
       const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
       const res = await fetch(`${API_URL}/api/rules`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(newRule)
       });
       if (res.ok) {
@@ -77,8 +83,10 @@ export default function SettingsPage() {
 
   const handleDeleteRule = async (id: number) => {
     try {
+      const token = await getToken();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
       const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_URL}/api/rules/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_URL}/api/rules/${id}`, { method: 'DELETE', headers });
       if (res.ok) {
         setRules(rules.filter(r => r.id !== id));
       }
@@ -119,11 +127,13 @@ export default function SettingsPage() {
                     <p className="text-xs text-gray-500 mt-0.5">Automated PR checks active on 1 repository</p>
                   </div>
                 </div>
-                <button 
-                  onClick={() => alert('GitHub App integration is already connected. Configuration coming soon!')}
-                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
+                <a 
+                  href={process.env.NEXT_PUBLIC_GITHUB_APP_INSTALL_URL || "https://github.com/apps/verto-deploy-checker"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm block text-center">
                   Configure
-                </button>
+                </a>
               </div>
 
               {/* Slack */}
