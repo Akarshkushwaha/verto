@@ -10,9 +10,31 @@ export default function SettingsPage() {
   const [isAddingRule, setIsAddingRule] = useState(false);
   const [isSavingEngine, setIsSavingEngine] = useState(false);
   const [engineSaved, setEngineSaved] = useState(false);
+  const [engineConfig, setEngineConfig] = useState([
+    { id: 'env_var', name: 'Environment Variable Validation', desc: 'Ensures secrets are not leaked or missing.', active: true },
+    { id: 'db_mig', name: 'Database Migration Classifier', desc: 'Flags risky schema changes and drops.', active: true },
+    { id: 'n1_query', name: 'N+1 Query Detector', desc: 'Scans for potential performance bottlenecks.', active: true },
+    { id: 'bundle_size', name: 'Bundle Size Impact', desc: 'Warns if PR significantly increases bundle size.', active: false }
+  ]);
+
+  useEffect(() => {
+    const savedConfig = localStorage.getItem('verto_engine_config');
+    if (savedConfig) {
+      try {
+        setEngineConfig(JSON.parse(savedConfig));
+      } catch (e) {}
+    }
+  }, []);
+
+  const handleToggleCheck = (index: number) => {
+    const newConfig = [...engineConfig];
+    newConfig[index].active = !newConfig[index].active;
+    setEngineConfig(newConfig);
+  };
 
   const handleSaveEngine = () => {
     setIsSavingEngine(true);
+    localStorage.setItem('verto_engine_config', JSON.stringify(engineConfig));
     setTimeout(() => {
       setIsSavingEngine(false);
       setEngineSaved(true);
@@ -97,7 +119,9 @@ export default function SettingsPage() {
                     <p className="text-xs text-gray-500 mt-0.5">Automated PR checks active on 1 repository</p>
                   </div>
                 </div>
-                <button className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
+                <button 
+                  onClick={() => alert('GitHub App integration is already connected. Configuration coming soon!')}
+                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
                   Configure
                 </button>
               </div>
@@ -118,7 +142,9 @@ export default function SettingsPage() {
                     <p className="text-xs text-gray-500 mt-0.5">Sending alerts to #deployments</p>
                   </div>
                 </div>
-                <button className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
+                <button 
+                  onClick={() => alert('Slack webhook integration is already connected. Configuration coming soon!')}
+                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
                   Configure
                 </button>
               </div>
@@ -134,7 +160,9 @@ export default function SettingsPage() {
                     <p className="text-xs text-gray-400 mt-0.5">Not connected</p>
                   </div>
                 </div>
-                <button className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
+                <button 
+                  onClick={() => alert('Discord webhook connection flow coming soon!')}
+                  className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
                   <Plus className="w-3.5 h-3.5" /> Connect
                 </button>
               </div>
@@ -150,7 +178,9 @@ export default function SettingsPage() {
                     <p className="text-xs text-gray-400 mt-0.5">Sync production env vars</p>
                   </div>
                 </div>
-                <button className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
+                <button 
+                  onClick={() => alert('Vercel Environment Sync connection flow coming soon!')}
+                  className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
                   <Plus className="w-3.5 h-3.5" /> Connect
                 </button>
               </div>
@@ -163,22 +193,18 @@ export default function SettingsPage() {
             <p className="text-xs text-gray-500 mb-5">Customize which AI checks run on your pull requests.</p>
             
             <div className="space-y-1">
-              {[
-                { name: 'Environment Variable Validation', desc: 'Ensures secrets are not leaked or missing.', active: true },
-                { name: 'Database Migration Classifier', desc: 'Flags risky schema changes and drops.', active: true },
-                { name: 'N+1 Query Detector', desc: 'Scans for potential performance bottlenecks.', active: true },
-                { name: 'Bundle Size Impact', desc: 'Warns if PR significantly increases bundle size.', active: false }
-              ].map((check, i) => (
+              {engineConfig.map((check, i) => (
                 <div key={i} className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg transition-colors">
                   <div className="mt-0.5">
                     <input 
                       type="checkbox" 
-                      defaultChecked={check.active}
+                      checked={check.active}
+                      onChange={() => handleToggleCheck(i)}
                       className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer" 
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-900 cursor-pointer">{check.name}</label>
+                    <label className="text-sm font-medium text-gray-900 cursor-pointer" onClick={() => handleToggleCheck(i)}>{check.name}</label>
                     <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{check.desc}</p>
                   </div>
                 </div>
