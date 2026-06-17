@@ -273,6 +273,7 @@ function SetupContent() {
             )}
           </div>
         </div>
+      </div>
     </div>
   );
 }
