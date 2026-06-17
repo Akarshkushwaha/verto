@@ -20,10 +20,19 @@ class CustomRuleScanner(BaseCheck):
                 raw_data={}
             )
 
-        # Fetch active custom rules from DB
+        installation_id = pr_data.get("installation_id") or pr_data.get("installation", {}).get("id")
+        if installation_id:
+            installation_id = str(installation_id)
+            
+        # Fetch active custom rules from DB for this installation
         db = SessionLocal()
         try:
-            active_rules = db.query(CustomRule).filter(CustomRule.is_active == True).all()
+            active_rules = []
+            if installation_id:
+                active_rules = db.query(CustomRule).filter(
+                    CustomRule.is_active == True,
+                    CustomRule.installation_id == installation_id
+                ).all()
             if not active_rules:
                 return CheckResult(
                     check_name=self.name,

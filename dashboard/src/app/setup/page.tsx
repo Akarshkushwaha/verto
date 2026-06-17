@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { CheckCircle2, Circle, Check, ChevronRight, ExternalLink, GitBranch, Zap, ArrowRight } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 
 // Update this to your actual GitHub App slug if it's different
 const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker";
@@ -14,9 +16,38 @@ const steps = [
   { id: 3, title: "Watch the magic happen", icon: CheckCircle2 },
 ];
 
-export default function SetupPage() {
+function SetupContent() {
   const [activeStep, setActiveStep] = useState(1);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const searchParams = useSearchParams();
+  const { getToken } = useAuth();
+  const installationId = searchParams.get("installation_id");
+
+  useEffect(() => {
+    async function linkInstallation() {
+      if (installationId) {
+        // Automatically jump to step 3 if coming back from GitHub installation
+        setActiveStep(3);
+        setCompletedSteps([1, 2]);
+        
+        try {
+          const token = await getToken();
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+          await fetch(`${API_URL}/api/link-installation`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {})
+            },
+            body: JSON.stringify({ installation_id: installationId })
+          });
+        } catch (error) {
+          console.error("Failed to link installation:", error);
+        }
+      }
+    }
+    linkInstallation();
+  }, [installationId, getToken]);
 
   const markDone = (step: number) => {
     if (!completedSteps.includes(step)) {
@@ -242,7 +273,14 @@ export default function SetupPage() {
             )}
           </div>
         </div>
-      </div>
     </div>
+  );
+}
+
+export default function SetupPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center">Loading...</div>}>
+      <SetupContent />
+    </Suspense>
   );
 }

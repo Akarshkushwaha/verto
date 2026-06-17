@@ -5,15 +5,17 @@ import datetime
 
 Base = declarative_base()
 
-class Team(Base):
-    __tablename__ = "teams"
+class UserInstallation(Base):
+    __tablename__ = "user_installations"
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True)
-    github_installation_id = Column(String, unique=True)
+    clerk_user_id = Column(String, index=True)
+    github_installation_id = Column(String, index=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
     
 class DeployCheck(Base):
     __tablename__ = "deploy_checks"
     id = Column(Integer, primary_key=True, index=True)
+    installation_id = Column(String, index=True)
     pr_number = Column(Integer, index=True)
     repo_name = Column(String, index=True)
     commit_sha = Column(String, index=True)
@@ -33,6 +35,7 @@ class CheckResult(Base):
 class CustomRule(Base):
     __tablename__ = "custom_rules"
     id = Column(Integer, primary_key=True, index=True)
+    installation_id = Column(String, index=True)
     name = Column(String, index=True)
     regex_pattern = Column(String)
     failure_level = Column(String) # danger, caution

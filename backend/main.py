@@ -32,7 +32,7 @@ slack_service = SlackService(webhook_url=os.getenv("SLACK_WEBHOOK_URL"))
 discord_service = DiscordService(webhook_url=os.getenv("DISCORD_WEBHOOK_URL"))
 
 from db import SessionLocal
-from models import DeployCheck, CheckResult, Team, CustomRule
+from models import DeployCheck, CheckResult, UserInstallation, CustomRule
 
 async def process_pull_request(payload: dict):
     repo_name = payload.get("repository", {}).get("name", "unknown-repo")
@@ -53,6 +53,7 @@ async def process_pull_request(payload: dict):
             "version": commit_sha[:7]
         }
 
+        pr_details["installation_id"] = str(installation_id) if installation_id else None
         # Run checks
         print("Running checks...")
         results = await check_runner.run_all(pr_details)
@@ -67,6 +68,7 @@ async def process_pull_request(payload: dict):
         overall_status = "failed" if has_danger else "success"
         
         db_check = DeployCheck(
+            installation_id=str(installation_id) if installation_id else None,
             pr_number=pr_number,
             repo_name=repo_name,
             commit_sha=commit_sha,
@@ -171,13 +173,45 @@ async def process_pull_request(payload: dict):
 def read_root():
     return {"message": "Verto API is running"}
 
+from pydantic import BaseModel
+
+class LinkInstallationRequest(BaseModel):
+    installation_id: str
+
+@app.post("/api/link-installation")
+def link_installation(req: LinkInstallationRequest, current_user: dict = Depends(get_current_user)):
+    db = SessionLocal()
+    try:
+        clerk_id = current_user.get("sub")
+        # Check if already linked
+        existing = db.query(UserInstallation).filter(
+            UserInstallation.clerk_user_id == clerk_id,
+            UserInstallation.github_installation_id == req.installation_id
+        ).first()
+        
+        if not existing:
+            new_link = UserInstallation(
+                clerk_user_id=clerk_id,
+                github_installation_id=req.installation_id
+            )
+            db.add(new_link)
+            db.commit()
+            return {"status": "linked", "installation_id": req.installation_id}
+        
+        return {"status": "already_linked"}
+    finally:
+        db.close()
+
 from auth import get_current_user
 
 @app.get("/api/rules")
 def get_rules(current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
-        rules = db.query(CustomRule).all()
+        user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
+        inst_ids = [ui.github_installation_id for ui in user_insts]
+        
+        rules = db.query(CustomRule).filter(CustomRule.installation_id.in_(inst_ids)).all()
         return [{"id": r.id, "name": r.name, "regex_pattern": r.regex_pattern, "failure_level": r.failure_level, "is_active": r.is_active} for r in rules]
     finally:
         db.close()
@@ -192,7 +226,13 @@ class RuleCreate(BaseModel):
 def create_rule(rule: RuleCreate, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
+        # Get the first installation for the user (for MVP, assuming 1 installation per user)
+        user_inst = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).first()
+        if not user_inst:
+            raise HTTPException(status_code=400, detail="No GitHub App installation found for this user. Please install the app first.")
+            
         new_rule = CustomRule(
+            installation_id=user_inst.github_installation_id,
             name=rule.name,
             regex_pattern=rule.regex_pattern,
             failure_level=rule.failure_level,
@@ -221,25 +261,33 @@ def delete_rule(rule_id: int, current_user: dict = Depends(get_current_user)):
 
 @app.get("/api/stats")
 def get_stats(current_user: dict = Depends(get_current_user)):
-    """Return aggregate stats from the deploy_checks table."""
+    """Return aggregate stats from the deploy_checks table filtered by user installations."""
     db = SessionLocal()
     try:
         from sqlalchemy import func
-        total_checks = db.query(func.count(DeployCheck.id)).scalar()
-        safe_count = db.query(func.count(DeployCheck.id)).filter(DeployCheck.status == "success").scalar()
-        danger_count = db.query(func.count(DeployCheck.id)).filter(DeployCheck.status == "failed").scalar()
-        return {"total_checks": total_checks, "safe_count": safe_count, "danger_count": danger_count}
+        user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
+        inst_ids = [ui.github_installation_id for ui in user_insts]
+        
+        base_query = db.query(func.count(DeployCheck.id)).filter(DeployCheck.installation_id.in_(inst_ids))
+        total_checks = base_query.scalar()
+        safe_count = base_query.filter(DeployCheck.status == "success").scalar()
+        danger_count = base_query.filter(DeployCheck.status == "failed").scalar()
+        return {"total_checks": total_checks or 0, "safe_count": safe_count or 0, "danger_count": danger_count or 0}
     finally:
         db.close()
 
 
 @app.get("/api/checks")
 def get_checks(current_user: dict = Depends(get_current_user)):
-    """Return the 50 most recent deploy checks with their results."""
+    """Return the 50 most recent deploy checks with their results filtered by user installations."""
     db = SessionLocal()
     try:
+        user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
+        inst_ids = [ui.github_installation_id for ui in user_insts]
+
         checks = (
             db.query(DeployCheck)
+            .filter(DeployCheck.installation_id.in_(inst_ids))
             .order_by(DeployCheck.created_at.desc())
             .limit(50)
             .all()
@@ -272,9 +320,12 @@ def get_check(check_id: int, current_user: dict = Depends(get_current_user)):
     """Return a single deploy check with full results by ID."""
     db = SessionLocal()
     try:
+        user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
+        inst_ids = [ui.github_installation_id for ui in user_insts]
+
         c = db.query(DeployCheck).filter(DeployCheck.id == check_id).first()
-        if not c:
-            raise HTTPException(status_code=404, detail="Check not found")
+        if not c or c.installation_id not in inst_ids:
+            raise HTTPException(status_code=404, detail="Check not found or unauthorized")
         return {
             "id": c.id,
             "pr_number": c.pr_number,
