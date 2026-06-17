@@ -240,9 +240,11 @@ export default function LandingPage() {
             <span className="text-sm font-semibold text-gray-500">Verto</span>
           </div>
           <p className="text-sm text-gray-400">© 2026 Verto · The missing step between canary and production.</p>
-          <div className="flex gap-6 text-sm text-gray-400">
+          <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-400">
             <a href="#features" className="hover:text-gray-700 transition-colors">Features</a>
             <a href="#pricing" className="hover:text-gray-700 transition-colors">Pricing</a>
+            <Link href="/privacy" className="hover:text-gray-700 transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-gray-700 transition-colors">Terms</Link>
             <Link href="/sign-in" className="hover:text-gray-700 transition-colors">Log in</Link>
           </div>
         </div>
