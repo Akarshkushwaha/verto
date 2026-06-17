@@ -3,6 +3,10 @@ from .base import BaseCheck, CheckResult
 import re
 
 class PerformanceCheck(BaseCheck):
+    @property
+    def name(self) -> str:
+        return "Performance Check"
+
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
         diff = pr_data.get("diff", "")
         filenames = pr_data.get("filenames", [])
