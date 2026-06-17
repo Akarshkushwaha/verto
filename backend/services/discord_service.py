@@ -37,6 +37,8 @@ class DiscordService:
         report_link = f"[Full report]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/dashboard/history)"
 
         content = f"{header}{meta}{divider}{checks_text}{action_text}{report_link}"
+        if len(content) > 2000:
+            content = content[:1996] + "..."
 
         payload = {
             "content": content

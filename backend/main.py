@@ -54,6 +54,27 @@ async def process_pull_request(payload: dict):
         }
 
         pr_details["installation_id"] = str(installation_id) if installation_id else None
+        
+        # Fetch integration configs
+        db = SessionLocal()
+        try:
+            inst = db.query(UserInstallation).filter(UserInstallation.github_installation_id == str(installation_id)).first()
+            if inst:
+                pr_details["vercel_access_token"] = inst.vercel_access_token or os.getenv("VERCEL_ACCESS_TOKEN")
+                pr_details["vercel_project_id"] = inst.vercel_project_id or os.getenv("VERCEL_PROJECT_ID")
+                slack_webhook = inst.slack_webhook_url or os.getenv("SLACK_WEBHOOK_URL")
+                discord_webhook = inst.discord_webhook_url or os.getenv("DISCORD_WEBHOOK_URL")
+            else:
+                pr_details["vercel_access_token"] = os.getenv("VERCEL_ACCESS_TOKEN")
+                pr_details["vercel_project_id"] = os.getenv("VERCEL_PROJECT_ID")
+                slack_webhook = os.getenv("SLACK_WEBHOOK_URL")
+                discord_webhook = os.getenv("DISCORD_WEBHOOK_URL")
+        finally:
+            db.close()
+            
+        pr_slack_service = SlackService(webhook_url=slack_webhook)
+        pr_discord_service = DiscordService(webhook_url=discord_webhook)
+
         # Run checks
         print("Running checks...")
         results = await check_runner.run_all(pr_details)
@@ -154,8 +175,8 @@ async def process_pull_request(payload: dict):
         # Send notifications (Slack & Discord)
         print("Dispatching Slack and Discord notifications...")
         await asyncio.gather(
-            slack_service.send_notification(pr_info, results_dict, summary),
-            discord_service.send_notification(pr_info, results_dict, summary)
+            pr_slack_service.send_notification(pr_info, results_dict, summary),
+            pr_discord_service.send_notification(pr_info, results_dict, summary)
         )
         print("Notifications dispatched successfully!")
     except Exception as e:
@@ -201,6 +222,57 @@ def link_installation(req: LinkInstallationRequest, current_user: dict = Depends
             return {"status": "linked", "installation_id": req.installation_id}
         
         return {"status": "already_linked"}
+    finally:
+        db.close()
+
+class IntegrationsRequest(BaseModel):
+    slack_webhook_url: str | None = None
+    discord_webhook_url: str | None = None
+    vercel_access_token: str | None = None
+    vercel_project_id: str | None = None
+
+@app.get("/api/integrations")
+def get_integrations(current_user: dict = Depends(get_current_user)):
+    db = SessionLocal()
+    try:
+        clerk_id = current_user.get("sub")
+        installations = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == clerk_id).all()
+        
+        if not installations:
+            return {"slack_webhook_url": None, "discord_webhook_url": None, "vercel_access_token": None, "vercel_project_id": None}
+            
+        inst = installations[0]
+        return {
+            "slack_webhook_url": inst.slack_webhook_url,
+            "discord_webhook_url": inst.discord_webhook_url,
+            "vercel_access_token": "hidden" if inst.vercel_access_token else None,
+            "vercel_project_id": inst.vercel_project_id,
+        }
+    finally:
+        db.close()
+
+@app.post("/api/integrations")
+def update_integrations(req: IntegrationsRequest, current_user: dict = Depends(get_current_user)):
+    db = SessionLocal()
+    try:
+        clerk_id = current_user.get("sub")
+        installations = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == clerk_id).all()
+        if not installations:
+            return {"status": "error", "message": "No installation found"}
+            
+        for inst in installations:
+            if req.slack_webhook_url is not None:
+                inst.slack_webhook_url = req.slack_webhook_url
+            if req.discord_webhook_url is not None:
+                inst.discord_webhook_url = req.discord_webhook_url
+            if req.vercel_access_token is not None:
+                if req.vercel_access_token != "hidden":
+                    inst.vercel_access_token = req.vercel_access_token
+            if req.vercel_project_id is not None:
+                inst.vercel_project_id = req.vercel_project_id
+                
+        db.commit()
+        return {"status": "success"}
     finally:
         db.close()
 

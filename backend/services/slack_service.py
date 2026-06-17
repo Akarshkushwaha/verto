@@ -69,8 +69,9 @@ class SlackService:
             ]
         })
 
+        summary_text = groq_summary.get('summary_text') or "No summary available"
         payload = {
-            "text": f"Verto Deploy Check: {groq_summary.get('status')} - {groq_summary.get('summary_text')[:100]}...",
+            "text": f"Verto Deploy Check: {groq_summary.get('status')} - {summary_text[:100]}...",
             "blocks": blocks
         }
 

@@ -9,9 +9,7 @@ class EnvVarValidator(BaseCheck):
     def name(self) -> str:
         return "Env Var Validator"
 
-    async def fetch_vercel_env_vars(self) -> List[str]:
-        token = os.getenv("VERCEL_ACCESS_TOKEN")
-        project_id = os.getenv("VERCEL_PROJECT_ID")
+    async def fetch_vercel_env_vars(self, token: str, project_id: str) -> List[str]:
         
         if not token or not project_id:
             return []
@@ -41,7 +39,9 @@ class EnvVarValidator(BaseCheck):
         found_vars.update(re.findall(r'os\.getenv\([\'"]([A-Z0-9_]+)[\'"]\)', diff_text))
         
         # Try fetching from Vercel first
-        prod_vars = await self.fetch_vercel_env_vars()
+        token = pr_data.get("vercel_access_token")
+        project_id = pr_data.get("vercel_project_id")
+        prod_vars = await self.fetch_vercel_env_vars(token, project_id)
         
         # Fallback to mock production vars if Vercel is not configured or failed
         if not prod_vars:

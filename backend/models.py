@@ -10,6 +10,10 @@ class UserInstallation(Base):
     id = Column(Integer, primary_key=True, index=True)
     clerk_user_id = Column(String, index=True)
     github_installation_id = Column(String, index=True)
+    slack_webhook_url = Column(String, nullable=True)
+    discord_webhook_url = Column(String, nullable=True)
+    vercel_access_token = Column(String, nullable=True)
+    vercel_project_id = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     
 class DeployCheck(Base):
