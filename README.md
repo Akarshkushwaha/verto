@@ -1,24 +1,16 @@
-# 🚀 Verto
+# 🚀 Verto: Agentic Deployment Infrastructure
 
 ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
 ![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/postgresql-4169e1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Clerk](https://img.shields.io/badge/Clerk-6C47FF?style=for-the-badge&logo=clerk&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq_LLM-f55036?style=for-the-badge&logo=groq&logoColor=white)
 
-**Verto** is an automated, AI-powered pre-deployment safety checklist for modern engineering teams. 
+**Verto** is an automated, agentic pre-deployment safety guardrail for modern engineering teams. 
 
-It acts as a native GitHub App that intercepts your Pull Requests, runs a battery of highly specific Check Engines to detect high-risk changes, and posts an AI-generated risk summary directly on your PR and to your team's Slack or Discord. If a critical danger is detected, Verto automatically flags the Pull Request to prevent broken deployments.
+It acts as a native GitHub App that intercepts your Pull Requests and runs a battery of highly specific Check Engines to detect high-risk infrastructure changes (like N+1 queries, dropped databases, or missing environment variables). 
 
-# 🚀 Verto
-
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
-![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/postgresql-4169e1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Clerk](https://img.shields.io/badge/Clerk-6C47FF?style=for-the-badge&logo=clerk&logoColor=white)
-
-**Verto** is an automated, AI-powered pre-deployment safety checklist for modern engineering teams. 
-
-It acts as a native GitHub App that intercepts your Pull Requests, runs a battery of highly specific Check Engines to detect high-risk changes, and posts an AI-generated risk summary directly on your PR and to your team's Slack or Discord. If a critical danger is detected, Verto automatically flags the Pull Request to prevent broken deployments.
+**But Verto goes further than passive code review.** When a vulnerability is found, Verto acts as an **Agentic Auto-Fixer**—using Llama 3.1 via Groq to completely rewrite the problematic code and seamlessly pushing the optimized fix back to your GitHub Pull Request as a one-click commit suggestion.
 
 ### 🔗 Live Environments
 - **Frontend Dashboard:** [https://verto-phi.vercel.app](https://verto-phi.vercel.app)
@@ -28,22 +20,22 @@ It acts as a native GitHub App that intercepts your Pull Requests, runs a batter
 
 ## ✨ Features
 
+- **🤖 Agentic Auto-Fixer**: When Verto catches a performance issue (like an N+1 query), it automatically rewrites the code using eager loading and posts a ````suggestion```` directly on the PR. Developers can fix complex infrastructure bugs with a single click.
 - **Zero-Config Setup**: Get up and running in under 2 minutes. Install the Verto GitHub App on your repository, and it automatically starts reviewing pull requests—no YAML configuration or CI changes needed.
-- **Automated GitHub PR Reviews**: Natively integrates with GitHub Webhooks to intercept `pull_request` events, running checks in parallel and posting a structured summary comment directly on the PR.
 - **AI-Powered Check Engines**:
-  - 🔐 **Environment Variable Validator**: Pulls live environment variables directly from the **Vercel API** and cross-references them against the PR diff to ensure no secrets are leaked or missing.
-  - 🛠️ **Custom Rule Builder**: Define your own regex-based deployment rules (e.g., blocking `console.log` or AWS keys). Verto scans every PR for your custom patterns.
-  - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`, changing primary keys) in migration files.
   - ⚡ **Performance Checks**: Catches N+1 query patterns and inefficient loops that could silently degrade your application's performance.
-- **Modern Dashboard & Authentication**: A beautiful, real-time Next.js dashboard secured by **Clerk** to visualize deployment safety, manage custom rules, and configure cloud sync integrations.
+  - 🔐 **Environment Variable Validator**: Pulls live environment variables directly from the **Vercel API** and cross-references them against the PR diff to ensure no secrets are leaked or missing.
+  - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`, changing primary keys) in migration files.
+  - 🛠️ **Custom Rule Builder**: Define your own regex-based deployment rules (e.g., blocking `console.log` or AWS keys). Verto scans every PR for your custom patterns.
+- **Premium Light-Mode Dashboard**: A beautifully designed, Vercel-inspired Next.js dashboard to visualize deployment safety, manage custom rules, and configure cloud integrations.
+- **Enterprise-Grade Security**: The dashboard and the FastAPI backend are completely secured using **Clerk JWT Authentication**. Only authorized users can access the API or view the deployment history.
 - **ChatOps Notifications**: Sends intelligent, LLM-generated summaries of the PR's safety directly to your Slack and Discord channels.
-- **Serverless PostgreSQL Database**: Uses Neon DB to permanently persist the history of all deploy checks and engine findings.
 
 ---
 
 ## 🏗️ System Architecture
 
-Verto is designed as an asynchronous, event-driven platform. When a developer opens a Pull Request, Verto orchestrates a complex pipeline of code analysis, external API syncing, AI summarization, and ChatOps notifications in seconds.
+Verto is designed as an asynchronous, event-driven platform. When a developer opens a Pull Request, Verto orchestrates a complex pipeline of code analysis, external API syncing, Agentic auto-fixing, and ChatOps notifications in seconds.
 
 ```mermaid
 sequenceDiagram
@@ -51,32 +43,31 @@ sequenceDiagram
     participant GH as GitHub
     participant Verto as FastAPI Backend
     participant Engines as Check Engines
-    participant Vercel as Vercel API
-    participant DB as Neon DB (Postgres)
     participant LLM as Groq (LLaMA 3)
-    participant Chat as Slack / Discord
+    participant DB as Neon DB (Postgres)
 
     Dev->>GH: Opens Pull Request
-    GH->>Verto: Webhook (pull_request opened/sync)
+    GH->>Verto: Webhook (pull_request opened)
     Verto->>GH: Mark Commit Status as "Pending"
     
     par Run Check Engines
-        Verto->>Engines: Dispatch PR Diff & Metadata
-        Engines->>Vercel: Fetch live prod Env Vars
-        Vercel-->>Engines: Return Env Vars
+        Verto->>Engines: Dispatch PR Diff
         Engines->>DB: Fetch Active Custom Rules
-        DB-->>Engines: Return Rules
         Engines-->>Verto: Return pass/fail results
+    end
+    
+    opt If Issue is Auto-Fixable (e.g., N+1 Query)
+        Verto->>GH: Download Raw Source File
+        Verto->>LLM: Prompt Agent to rewrite code
+        LLM-->>Verto: Return optimized code snippet
+        Verto->>GH: Post Inline PR Suggestion
     end
 
     Verto->>DB: Persist Check Results
-    Verto->>LLM: Send results for AI Summarization
+    Verto->>LLM: Send results for overall AI Summarization
     LLM-->>Verto: Return Confidence Score & Summary
     
-    par Notifications
-        Verto->>GH: Post PR Comment & Update Commit Status
-        Verto->>Chat: Dispatch Webhook Alert
-    end
+    Verto->>GH: Post PR Comment & Update Commit Status
 ```
 
 ### Component Breakdown
@@ -84,19 +75,19 @@ sequenceDiagram
 1. **Frontend (Dashboard)**
    - Built with **Next.js App Router** and **Tailwind CSS**.
    - Secured by **Clerk** authentication.
-   - Provides a real-time interface to view deployment history, manage Custom Rules, and connect Cloud Integrations.
+   - Provides a real-time interface to view deployment history and manage Custom Rules.
 
 2. **Backend (API & Webhooks)**
    - Built with **FastAPI** for high-performance, asynchronous webhook processing.
+   - Secured via a custom `auth.py` dependency that verifies Clerk JWTs natively.
    - Listens to GitHub App webhooks and verifies cryptographic signatures.
-   - Dispatches background tasks to prevent webhook timeouts.
 
-3. **Check Engines**
-   - A modular architecture (`checks/base.py`) allowing developers to easily plug in new rules.
-   - Engines analyze PR diffs, interface with third-party APIs (like Vercel), and return structured `CheckResult` objects.
+3. **Check Engines & Agentic Workflows**
+   - A modular architecture (`checks/base.py`) allowing developers to plug in new engines.
+   - The **PerformanceCheck** engine identifies specific lines of code that need fixing and triggers the `agentic_fix_code` workflow to automatically patch the repository.
 
 4. **AI & Persistence**
-   - **Groq API** processes the raw JSON results from the check engines and generates a concise, human-readable summary for the PR comment.
+   - **Groq API** powers both the code rewriting engine and the human-readable summary generation.
    - **Neon Serverless Postgres** stores all historical check data, PR metadata, and team configurations.
 
 ---
@@ -109,7 +100,7 @@ sequenceDiagram
 - PostgreSQL database (Neon recommended)
 - GitHub App credentials
 - Groq API Key
-- Clerk API Keys
+- Clerk API Keys (`CLERK_JWKS_URL`)
 
 ### Backend Setup
 ```bash
@@ -134,7 +125,7 @@ cd dashboard
 npm install
 
 # Set up Clerk and API environment variables
-cp .env.local.example .env.local
+cp .env.example .env.local
 
 # Start the dashboard
 npm run dev
