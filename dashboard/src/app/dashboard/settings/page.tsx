@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2 } from 'lucide-react';
+import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 
@@ -18,6 +18,22 @@ export default function SettingsPage() {
     { id: 'n1_query', name: 'N+1 Query Detector', desc: 'Scans for potential performance bottlenecks.', active: true },
     { id: 'bundle_size', name: 'Bundle Size Impact', desc: 'Warns if PR significantly increases bundle size.', active: false }
   ]);
+
+  const [integrations, setIntegrations] = useState({
+    slack_webhook_url: null as string | null,
+    discord_webhook_url: null as string | null,
+    vercel_access_token: null as string | null,
+    vercel_project_id: null as string | null
+  });
+  
+  const [activeModal, setActiveModal] = useState<'slack' | 'discord' | 'vercel' | null>(null);
+  const [integrationForm, setIntegrationForm] = useState({
+    slack_webhook_url: '',
+    discord_webhook_url: '',
+    vercel_access_token: '',
+    vercel_project_id: ''
+  });
+  const [isSavingIntegration, setIsSavingIntegration] = useState(false);
 
   useEffect(() => {
     const savedConfig = localStorage.getItem('verto_engine_config');
@@ -50,16 +66,61 @@ export default function SettingsPage() {
         const token = await getToken();
         const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const [statsRes, rulesRes] = await Promise.all([
+        const [statsRes, rulesRes, integRes] = await Promise.all([
           fetch(`${API_URL}/api/stats`, { headers }),
-          fetch(`${API_URL}/api/rules`, { headers })
+          fetch(`${API_URL}/api/rules`, { headers }),
+          fetch(`${API_URL}/api/integrations`, { headers })
         ]);
         if (statsRes.ok) setStats(await statsRes.json());
         if (rulesRes.ok) setRules(await rulesRes.json());
+        if (integRes.ok) {
+          const data = await integRes.json();
+          setIntegrations(data);
+          setIntegrationForm({
+            slack_webhook_url: data.slack_webhook_url || '',
+            discord_webhook_url: data.discord_webhook_url || '',
+            vercel_access_token: data.vercel_access_token ? 'hidden' : '',
+            vercel_project_id: data.vercel_project_id || ''
+          });
+        }
       } catch (err) {}
     }
     fetchData();
   }, []);
+
+  const handleSaveIntegration = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingIntegration(true);
+    try {
+      const token = await getToken();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      
+      const payload: any = {};
+      if (activeModal === 'slack') payload.slack_webhook_url = integrationForm.slack_webhook_url;
+      if (activeModal === 'discord') payload.discord_webhook_url = integrationForm.discord_webhook_url;
+      if (activeModal === 'vercel') {
+        payload.vercel_access_token = integrationForm.vercel_access_token;
+        payload.vercel_project_id = integrationForm.vercel_project_id;
+      }
+
+      const res = await fetch(`${API_URL}/api/integrations`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        setIntegrations({
+          ...integrations,
+          ...payload
+        });
+        setActiveModal(null);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    setIsSavingIntegration(false);
+  };
 
   const handleAddRule = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +155,94 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Modals */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm px-4">
+          <div className="bg-white rounded-2xl shadow-xl border border-gray-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center p-5 border-b border-gray-100">
+              <h3 className="text-lg font-bold text-gray-900">
+                {activeModal === 'slack' && 'Configure Slack Webhook'}
+                {activeModal === 'discord' && 'Configure Discord Webhook'}
+                {activeModal === 'vercel' && 'Configure Vercel Sync'}
+              </h3>
+              <button onClick={() => setActiveModal(null)} className="text-gray-400 hover:text-gray-600 transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveIntegration} className="p-5 space-y-4">
+              
+              {activeModal === 'slack' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Slack Webhook URL</label>
+                  <input 
+                    type="url" 
+                    required 
+                    value={integrationForm.slack_webhook_url} 
+                    onChange={e => setIntegrationForm({...integrationForm, slack_webhook_url: e.target.value})} 
+                    className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2.5 placeholder-gray-400" 
+                    placeholder="https://hooks.slack.com/services/T000/B000/XXX" 
+                  />
+                  <p className="text-xs text-gray-500 mt-2">Verto will send a rich summary to this channel whenever a PR is analyzed.</p>
+                </div>
+              )}
+
+              {activeModal === 'discord' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Discord Webhook URL</label>
+                  <input 
+                    type="url" 
+                    required 
+                    value={integrationForm.discord_webhook_url} 
+                    onChange={e => setIntegrationForm({...integrationForm, discord_webhook_url: e.target.value})} 
+                    className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2.5 placeholder-gray-400" 
+                    placeholder="https://discord.com/api/webhooks/123/abc" 
+                  />
+                  <p className="text-xs text-gray-500 mt-2">Create a webhook in your Discord channel integrations settings.</p>
+                </div>
+              )}
+
+              {activeModal === 'vercel' && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Vercel Access Token</label>
+                    <input 
+                      type="password" 
+                      required 
+                      value={integrationForm.vercel_access_token} 
+                      onChange={e => setIntegrationForm({...integrationForm, vercel_access_token: e.target.value})} 
+                      className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2.5 placeholder-gray-400" 
+                      placeholder={integrations.vercel_access_token ? "••••••••••••••••" : "vrc_xxxxxxxxxxx"} 
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Vercel Project ID</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={integrationForm.vercel_project_id} 
+                      onChange={e => setIntegrationForm({...integrationForm, vercel_project_id: e.target.value})} 
+                      className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2.5 placeholder-gray-400" 
+                      placeholder="prj_xxxxxxxxxxx" 
+                    />
+                    <p className="text-xs text-gray-500 mt-2">Verto uses this to read your production environment variables to verify against your PR diffs securely.</p>
+                  </div>
+                </>
+              )}
+
+              <div className="pt-2 flex justify-end gap-3">
+                <button type="button" onClick={() => setActiveModal(null)} className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-xl transition-colors">
+                  Cancel
+                </button>
+                <button type="submit" disabled={isSavingIntegration} className="btn-primary disabled:opacity-70 flex items-center gap-2">
+                  {isSavingIntegration ? 'Saving...' : 'Save Integration'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Team Settings</h1>
@@ -137,61 +285,83 @@ export default function SettingsPage() {
               </div>
 
               {/* Slack */}
-              <div className="flex items-center justify-between p-4 bg-gray-50/50 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">
+              <div className={`flex items-center justify-between p-4 ${integrations.slack_webhook_url ? "bg-gray-50/50 border-gray-100" : "border-gray-200 border-dashed"} rounded-lg transition-colors`}>
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-[#E01E5A]/10 rounded-lg flex items-center justify-center">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${integrations.slack_webhook_url ? "bg-[#E01E5A]/10" : "bg-[#E01E5A]/5 opacity-60"}`}>
                     <MessageSquare className="w-5 h-5 text-[#E01E5A]" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                    <h3 className={`text-sm font-semibold flex items-center gap-2 ${integrations.slack_webhook_url ? "text-gray-900" : "text-gray-400"}`}>
                       Slack Webhook
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 font-semibold">
-                        Connected
-                      </span>
+                      {integrations.slack_webhook_url && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 font-semibold">
+                          Connected
+                        </span>
+                      )}
                     </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Sending alerts to #deployments</p>
+                    <p className={`text-xs mt-0.5 ${integrations.slack_webhook_url ? "text-gray-500" : "text-gray-400"}`}>
+                      {integrations.slack_webhook_url ? "Sending alerts to workspace" : "Not connected"}
+                    </p>
                   </div>
                 </div>
                 <button 
-                  onClick={() => alert('Slack webhook integration is already connected. Configuration coming soon!')}
-                  className="text-xs text-gray-500 hover:text-gray-700 px-3 py-1.5 border border-gray-200 bg-white rounded-lg transition-colors hover:bg-gray-50 font-medium shadow-sm">
-                  Configure
+                  onClick={() => setActiveModal('slack')}
+                  className={`text-xs px-3 py-1.5 border bg-white rounded-lg transition-all font-medium shadow-sm ${integrations.slack_webhook_url ? "text-gray-500 hover:text-gray-700 border-gray-200 hover:bg-gray-50" : "text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300 flex items-center gap-1.5"}`}>
+                  {integrations.slack_webhook_url ? "Configure" : <><Plus className="w-3.5 h-3.5" /> Connect</>}
                 </button>
               </div>
 
               {/* Discord */}
-              <div className="flex items-center justify-between p-4 border border-gray-200 border-dashed rounded-lg">
+              <div className={`flex items-center justify-between p-4 ${integrations.discord_webhook_url ? "bg-gray-50/50 border-gray-100" : "border-gray-200 border-dashed"} rounded-lg transition-colors`}>
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-[#5865F2]/10 rounded-lg flex items-center justify-center opacity-60">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${integrations.discord_webhook_url ? "bg-[#5865F2]/10" : "bg-[#5865F2]/5 opacity-60"}`}>
                     <MessageSquare className="w-5 h-5 text-[#5865F2]" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-400">Discord Webhook</h3>
-                    <p className="text-xs text-gray-400 mt-0.5">Not connected</p>
+                    <h3 className={`text-sm font-semibold flex items-center gap-2 ${integrations.discord_webhook_url ? "text-gray-900" : "text-gray-400"}`}>
+                      Discord Webhook
+                      {integrations.discord_webhook_url && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 font-semibold">
+                          Connected
+                        </span>
+                      )}
+                    </h3>
+                    <p className={`text-xs mt-0.5 ${integrations.discord_webhook_url ? "text-gray-500" : "text-gray-400"}`}>
+                      {integrations.discord_webhook_url ? "Sending alerts to channel" : "Not connected"}
+                    </p>
                   </div>
                 </div>
                 <button 
-                  onClick={() => alert('Discord webhook connection flow coming soon!')}
-                  className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
-                  <Plus className="w-3.5 h-3.5" /> Connect
+                  onClick={() => setActiveModal('discord')}
+                  className={`text-xs px-3 py-1.5 border bg-white rounded-lg transition-all font-medium shadow-sm ${integrations.discord_webhook_url ? "text-gray-500 hover:text-gray-700 border-gray-200 hover:bg-gray-50" : "text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300 flex items-center gap-1.5"}`}>
+                  {integrations.discord_webhook_url ? "Configure" : <><Plus className="w-3.5 h-3.5" /> Connect</>}
                 </button>
               </div>
 
               {/* Vercel */}
-              <div className="flex items-center justify-between p-4 border border-gray-200 border-dashed rounded-lg">
+              <div className={`flex items-center justify-between p-4 ${integrations.vercel_access_token ? "bg-gray-50/50 border-gray-100" : "border-gray-200 border-dashed"} rounded-lg transition-colors`}>
                 <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center opacity-60">
-                    <svg className="w-5 h-5 text-gray-500" viewBox="0 0 76 65" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M37.5274 0L75.0548 65H0L37.5274 0Z" fill="currentColor"/></svg>
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${integrations.vercel_access_token ? "bg-gray-900" : "bg-gray-100 opacity-60"}`}>
+                    <svg className={`w-5 h-5 ${integrations.vercel_access_token ? "text-white" : "text-gray-500"}`} viewBox="0 0 76 65" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M37.5274 0L75.0548 65H0L37.5274 0Z" fill="currentColor"/></svg>
                   </div>
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-400">Vercel Environment Sync</h3>
-                    <p className="text-xs text-gray-400 mt-0.5">Sync production env vars</p>
+                    <h3 className={`text-sm font-semibold flex items-center gap-2 ${integrations.vercel_access_token ? "text-gray-900" : "text-gray-400"}`}>
+                      Vercel Environment Sync
+                      {integrations.vercel_access_token && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 font-semibold">
+                          Connected
+                        </span>
+                      )}
+                    </h3>
+                    <p className={`text-xs mt-0.5 ${integrations.vercel_access_token ? "text-gray-500" : "text-gray-400"}`}>
+                      Sync production env vars
+                    </p>
                   </div>
                 </div>
                 <button 
-                  onClick={() => alert('Vercel Environment Sync connection flow coming soon!')}
-                  className="text-xs text-gray-600 border border-gray-200 bg-white shadow-sm hover:bg-gray-50 hover:border-gray-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 font-medium">
-                  <Plus className="w-3.5 h-3.5" /> Connect
+                  onClick={() => setActiveModal('vercel')}
+                  className={`text-xs px-3 py-1.5 border bg-white rounded-lg transition-all font-medium shadow-sm ${integrations.vercel_access_token ? "text-gray-500 hover:text-gray-700 border-gray-200 hover:bg-gray-50" : "text-gray-600 border-gray-200 hover:bg-gray-50 hover:border-gray-300 flex items-center gap-1.5"}`}>
+                  {integrations.vercel_access_token ? "Configure" : <><Plus className="w-3.5 h-3.5" /> Connect</>}
                 </button>
               </div>
             </div>
