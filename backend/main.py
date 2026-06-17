@@ -178,6 +178,8 @@ from pydantic import BaseModel
 class LinkInstallationRequest(BaseModel):
     installation_id: str
 
+from auth import get_current_user
+
 @app.post("/api/link-installation")
 def link_installation(req: LinkInstallationRequest, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
@@ -201,8 +203,6 @@ def link_installation(req: LinkInstallationRequest, current_user: dict = Depends
         return {"status": "already_linked"}
     finally:
         db.close()
-
-from auth import get_current_user
 
 @app.get("/api/rules")
 def get_rules(current_user: dict = Depends(get_current_user)):
