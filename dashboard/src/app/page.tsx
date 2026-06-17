@@ -154,27 +154,49 @@ export default function LandingPage() {
           <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">Simple, transparent pricing</h2>
           <p className="text-gray-500 text-lg mb-16 max-w-xl mx-auto">Pay only for what you use. No hidden fees, cancel anytime.</p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left max-w-4xl mx-auto">
-            {/* Community */}
-            <div className="bg-blue-600 rounded-2xl shadow-xl shadow-blue-200 p-8 flex flex-col relative">
-              <div className="absolute top-4 right-4 px-2.5 py-0.5 bg-white/20 rounded-full text-[10px] font-bold text-white uppercase tracking-wider">Free Forever</div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+            {/* Starter */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-8 flex flex-col">
               <div className="mb-6">
-                <span className="text-xs font-bold uppercase tracking-widest text-blue-200">Community</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-gray-400">Starter</span>
                 <div className="mt-3 flex items-end gap-1">
-                  <span className="text-5xl font-extrabold text-white">$0</span>
-                  <span className="text-blue-200 mb-1.5">/ month</span>
+                  <span className="text-5xl font-extrabold text-gray-900">$18</span>
+                  <span className="text-gray-500 mb-1.5">/ month</span>
                 </div>
-                <p className="text-blue-100 text-sm mt-2">Everything you need to ship safely.</p>
+                <p className="text-gray-500 text-sm mt-2">Perfect for solo devs and small teams.</p>
               </div>
               <ul className="space-y-3 flex-1 mb-8">
-                {['Unlimited PR checks', 'Env variable validation', 'DB migration safety', 'N+1 query detection', 'Agentic Auto-Fixes', 'Community support'].map((f) => (
+                {['100 PR checks / month', 'Env variable validation', 'DB migration safety', 'N+1 query detection', 'GitHub PR comments', 'Email support'].map((f) => (
+                  <li key={f} className="flex items-center gap-2.5 text-sm text-gray-700">
+                    <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {f}
+                  </li>
+                ))}
+              </ul>
+              <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="w-full text-center px-4 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors text-sm">
+                Get started
+              </a>
+            </div>
+
+            {/* Pro */}
+            <div className="bg-blue-600 rounded-2xl shadow-xl shadow-blue-200 p-8 flex flex-col relative">
+              <div className="absolute top-4 right-4 px-2.5 py-0.5 bg-white/20 rounded-full text-[10px] font-bold text-white uppercase tracking-wider">Most Popular</div>
+              <div className="mb-6">
+                <span className="text-xs font-bold uppercase tracking-widest text-blue-200">Pro</span>
+                <div className="mt-3 flex items-end gap-1">
+                  <span className="text-5xl font-extrabold text-white">$39</span>
+                  <span className="text-blue-200 mb-1.5">/ month</span>
+                </div>
+                <p className="text-blue-100 text-sm mt-2">For growing teams shipping fast.</p>
+              </div>
+              <ul className="space-y-3 flex-1 mb-8">
+                {['500 PR checks / month', 'Everything in Starter', 'Slack & Discord alerts', 'Priority check queue', 'Dashboard analytics', 'Priority email support'].map((f) => (
                   <li key={f} className="flex items-center gap-2.5 text-sm text-white">
                     <Check className="w-4 h-4 text-blue-200 flex-shrink-0" /> {f}
                   </li>
                 ))}
               </ul>
               <a href="https://github.com/apps/verto-deploy-checker/installations/new" target="_blank" rel="noreferrer" className="w-full text-center px-4 py-3 bg-white text-blue-700 font-bold rounded-xl hover:bg-blue-50 transition-colors text-sm shadow-sm">
-                Install GitHub App
+                Start free trial
               </a>
             </div>
 
@@ -188,7 +210,7 @@ export default function LandingPage() {
                 <p className="text-gray-500 text-sm mt-2">Tailored for large engineering orgs.</p>
               </div>
               <ul className="space-y-3 flex-1 mb-8">
-                {['Unlimited everything', 'SSO / SAML auth', 'Custom check rules', 'Self-hosted option', 'Dedicated support', 'SLA guarantees'].map((f) => (
+                {['Unlimited PR checks', 'Everything in Pro', 'SSO / SAML auth', 'Custom check rules', 'Dedicated support', 'SLA guarantees'].map((f) => (
                   <li key={f} className="flex items-center gap-2.5 text-sm text-gray-700">
                     <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> {f}
                   </li>
