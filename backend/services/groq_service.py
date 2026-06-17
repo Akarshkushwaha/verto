@@ -61,3 +61,48 @@ Rules:
                 "status": "ERROR",
                 "summary_text": f"Failed to generate summary: {str(e)}"
             }
+
+    async def agentic_fix_code(self, original_code: str, issue_description: str) -> str:
+        """
+        Takes the original file code and an issue description (e.g. N+1 query),
+        and returns ONLY the optimized rewritten code for the affected section, or the whole file if necessary.
+        """
+        prompt = f"""
+You are an expert AI software engineer. Your task is to fix an issue in the following code.
+Issue Description: {issue_description}
+
+Original Code:
+```python
+{original_code}
+```
+
+Provide the fixed code. IMPORTANT:
+- Return ONLY the exact code that should replace the original code. Do not include markdown formatting like ```python, do not include explanations or pleasantries.
+- Just the raw code.
+- If the file is large, return the entire file with the fix applied so it can be cleanly replaced, OR just the relevant modified function. (Prefer returning the full file to avoid replacement mismatch).
+"""
+
+        try:
+            chat_completion = self.client.chat.completions.create(
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt,
+                    }
+                ],
+                model=self.model,
+                temperature=0.1
+            )
+            
+            result_str = chat_completion.choices[0].message.content.strip()
+            if result_str.startswith("```python"):
+                result_str = result_str[9:]
+            if result_str.startswith("```"):
+                result_str = result_str[3:]
+            if result_str.endswith("```"):
+                result_str = result_str[:-3]
+                
+            return result_str.strip()
+        except Exception as e:
+            print(f"Agentic code fix failed: {e}")
+            return ""

@@ -6,6 +6,7 @@ from .db_migration_check import DBMigrationCheck
 from .traffic_window_check import TrafficWindowCheck
 from .infra_diff_check import InfraDiffCheck
 from .custom_rule_scanner import CustomRuleScanner
+from .performance_check import PerformanceCheck
 import asyncio
 
 class CheckRunner:
@@ -16,7 +17,8 @@ class CheckRunner:
             DBMigrationCheck(),
             TrafficWindowCheck(),
             InfraDiffCheck(),
-            CustomRuleScanner()
+            CustomRuleScanner(),
+            PerformanceCheck()
         ]
         
     async def run_all(self, pr_data: Dict[str, Any]) -> List[CheckResult]:

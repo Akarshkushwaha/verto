@@ -119,6 +119,36 @@ async def process_pull_request(payload: dict):
             body=comment_body
         )
 
+        # Agentic Auto-Fix Workflow
+        print("Checking for auto-fixable issues...")
+        branch_name = pr_details.get("branch")
+        for r in results:
+            if getattr(r, 'raw_data', {}).get("auto_fixable"):
+                affected_file = r.raw_data.get("affected_file")
+                line_number = r.raw_data.get("line_number", 1)
+                if affected_file and branch_name:
+                    print(f"Triggering Agentic Fix for {affected_file}...")
+                    try:
+                        original_code = github_service.get_file_content(
+                            installation_id, repo_full_name, affected_file, branch_name
+                        )
+                        suggestion_code = await groq_service.agentic_fix_code(
+                            original_code, r.finding
+                        )
+                        if suggestion_code:
+                            github_service.post_suggestion_comment(
+                                installation_id=installation_id,
+                                repo_full_name=repo_full_name,
+                                pr_number=pr_number,
+                                commit_sha=commit_sha,
+                                path=affected_file,
+                                line_number=line_number,
+                                suggestion_code=suggestion_code
+                            )
+                            print(f"Successfully posted suggestion for {affected_file}")
+                    except Exception as e:
+                        print(f"Failed to auto-fix {affected_file}: {e}")
+
         # Send notifications (Slack & Discord)
         print("Dispatching Slack and Discord notifications...")
         await asyncio.gather(

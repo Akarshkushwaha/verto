@@ -80,3 +80,34 @@ class GitHubService:
         pr = repo.get_pull(pr_number)
         
         pr.create_issue_comment(body)
+
+    def get_file_content(self, installation_id: int, repo_full_name: str, path: str, branch: str) -> str:
+        client = self.get_installation_client(installation_id)
+        repo = client.get_repo(repo_full_name)
+        file_content = repo.get_contents(path, ref=branch)
+        return file_content.decoded_content.decode('utf-8')
+
+    def post_suggestion_comment(self, installation_id: int, repo_full_name: str, pr_number: int, commit_sha: str, path: str, line_number: int, suggestion_code: str):
+        if not self.integration:
+            return
+            
+        client = self.get_installation_client(installation_id)
+        repo = client.get_repo(repo_full_name)
+        pr = repo.get_pull(pr_number)
+        
+        body = f"🤖 **Verto Auto-Fixer**\nI noticed an opportunity to optimize this code (e.g., fixing an N+1 query or improving performance). Here is a suggested fix:\n\n```suggestion\n{suggestion_code}\n```"
+        
+        # In PyGithub, creating a line-specific comment requires the line number in the current file.
+        # Note: If `line` is not supported in an older PyGithub version, we can fallback to a general PR comment.
+        try:
+            pr.create_review_comment(
+                body=body,
+                commit_id=repo.get_commit(commit_sha),
+                path=path,
+                line=line_number,
+                side="RIGHT"
+            )
+        except Exception as e:
+            print(f"Failed to create inline suggestion, falling back to general comment: {e}")
+            pr.create_issue_comment(f"🤖 **Verto Auto-Fixer**\nI found an optimization for `{path}` around line {line_number}:\n```python\n{suggestion_code}\n```\n*(Please apply this fix manually as the inline suggestion failed).*")
+
