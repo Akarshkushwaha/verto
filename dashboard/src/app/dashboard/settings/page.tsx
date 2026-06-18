@@ -1,8 +1,9 @@
 "use client";
 
-import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2, X } from 'lucide-react';
+import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2, X, GitBranch, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
+import Link from 'next/link';
 
 const RECOMMENDED_RULES = [
   { name: 'No AWS Access Keys', regex_pattern: 'AKIA[0-9A-Z]{16}', failure_level: 'danger', desc: 'Blocks leaked AWS credentials' },
@@ -455,16 +456,34 @@ export default function SettingsPage() {
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
             <div className="flex justify-between items-center mb-1">
               <h2 className="text-sm font-semibold text-gray-900">Custom Check Rules</h2>
-              <button 
-                onClick={() => setIsAddingRule(!isAddingRule)}
-                className="text-xs flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 transition-colors"
-              >
-                <Plus className="w-3.5 h-3.5" /> {isAddingRule ? "Cancel" : "Add Rule"}
-              </button>
+              {integrations.has_installation && (
+                <button 
+                  onClick={() => setIsAddingRule(!isAddingRule)}
+                  className="text-xs flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" /> {isAddingRule ? "Cancel" : "Add Rule"}
+                </button>
+              )}
             </div>
             <p className="text-xs text-gray-500 mb-5">Define your own regex-based code checks for every PR.</p>
 
-            {isAddingRule && (
+            {!integrations.has_installation ? (
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-6 text-center mt-4">
+                <div className="inline-flex items-center justify-center w-12 h-12 bg-orange-100 text-orange-600 rounded-full mb-4">
+                  <GitBranch className="w-6 h-6" />
+                </div>
+                <h3 className="text-sm font-semibold text-gray-900 mb-2">Connect your repository first</h3>
+                <p className="text-xs text-gray-600 mb-5 max-w-md mx-auto leading-relaxed">
+                  Custom rules must be linked to a specific GitHub repository. Connect Verto to your GitHub account to get started. 
+                  (If you already installed the Verto App on GitHub, click below to finish linking it to your account.)
+                </p>
+                <Link href="/setup" className="inline-flex items-center justify-center gap-2 btn-primary px-6 py-2.5">
+                  Connect GitHub Repository <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            ) : (
+              <>
+                {isAddingRule && (
               <form onSubmit={handleAddRule} className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">Rule Name</label>
@@ -534,6 +553,8 @@ export default function SettingsPage() {
                 ))}
               </div>
             )}
+            </>
+          )}
           </div>
 
           {/* How to add custom rules guide */}

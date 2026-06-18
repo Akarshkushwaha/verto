@@ -239,10 +239,11 @@ def get_integrations(current_user: dict = Depends(get_current_user)):
         installations = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == clerk_id).all()
         
         if not installations:
-            return {"slack_webhook_url": None, "discord_webhook_url": None, "vercel_access_token": None, "vercel_project_id": None}
+            return {"has_installation": False, "slack_webhook_url": None, "discord_webhook_url": None, "vercel_access_token": None, "vercel_project_id": None}
             
         inst = installations[0]
         return {
+            "has_installation": True,
             "slack_webhook_url": inst.slack_webhook_url,
             "discord_webhook_url": inst.discord_webhook_url,
             "vercel_access_token": "hidden" if inst.vercel_access_token else None,
