@@ -39,7 +39,39 @@ export default function LandingPage() {
 
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-32 pb-24 text-center">
-        <div className="max-w-5xl mx-auto px-6">
+        {/* Floating Element Left */}
+        <div className="hidden lg:block absolute left-8 top-32 animate-float-slow z-0 w-[280px]">
+          <div className="glass-card p-4 rounded-2xl shadow-xl border border-white bg-white/60 text-left transform -rotate-3 hover:rotate-0 transition-transform duration-300 backdrop-blur-xl">
+            <div className="flex items-center gap-2 mb-3 border-b border-gray-200/50 pb-2">
+              <Terminal className="w-4 h-4 text-rose-500" />
+              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Env Validation</span>
+            </div>
+            <div className="font-mono text-[10px] text-gray-800 leading-relaxed bg-white/50 p-3 rounded-lg border border-gray-200/50 shadow-inner">
+              <span className="text-rose-600 font-bold">Error:</span> Missing DB_URL in .env.example
+              <br/>
+              <span className="text-gray-500 mt-1 inline-block">→ Blocked deployment to prevent crash.</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Floating Element Right */}
+        <div className="hidden lg:block absolute right-8 top-48 animate-float-delayed z-0 w-[280px]">
+          <div className="glass-card p-4 rounded-2xl shadow-xl border border-white bg-white/60 text-left transform rotate-3 hover:rotate-0 transition-transform duration-300 backdrop-blur-xl">
+            <div className="flex items-center gap-2 mb-3 border-b border-gray-200/50 pb-2">
+              <CheckCircle className="w-4 h-4 text-emerald-500" />
+              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Verto PR Review</span>
+            </div>
+            <div className="text-xs text-gray-600 leading-relaxed">
+              <span className="font-bold text-gray-900">All checks passed.</span> No destructive DB operations or N+1 queries detected in this PR.
+              <div className="mt-3 flex items-center gap-2">
+                <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 inline-block px-2 py-1 rounded border border-emerald-200">Safe to merge</span>
+                <span className="text-[10px] text-gray-400 font-mono">1m ago</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-5xl mx-auto px-6 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-blue-700 text-xs font-bold mb-10 border border-white shadow-sm uppercase tracking-widest">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>

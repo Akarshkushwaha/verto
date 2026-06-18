@@ -95,6 +95,18 @@ body {
   100% { transform: translate(50px, 50px) scale(1.1); }
 }
 
+@keyframes float-up-down {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-20px); }
+  100% { transform: translateY(0); }
+}
+.animate-float-slow {
+  animation: float-up-down 8s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: float-up-down 8s ease-in-out infinite 4s;
+}
+
 /* ── Glass Card ── */
 .glass-card {
   background: rgba(255, 255, 255, 0.7);
