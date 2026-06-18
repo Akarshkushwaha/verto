@@ -17,10 +17,6 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
     jwks_url = os.environ.get("CLERK_JWKS_URL")
     
     if not pem_key and not jwks_url:
-        # For local development convenience if secrets aren't set, but prints a loud warning
-        if os.environ.get("ENVIRONMENT") == "development":
-            print("WARNING: No CLERK_PEM_PUBLIC_KEY or CLERK_JWKS_URL set. Bypassing auth for local dev.")
-            return {"sub": "dev_user"}
         raise HTTPException(status_code=500, detail="Server authentication not configured properly")
 
     try:
@@ -44,6 +40,6 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Security(securi
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token has expired")
     except jwt.InvalidTokenError as e:
-        raise HTTPException(status_code=401, detail=f"Invalid token: {str(e)}")
+        raise HTTPException(status_code=401, detail="Invalid authentication token")
     except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Authentication failed: {str(e)}")
+        raise HTTPException(status_code=401, detail="Authentication failed")

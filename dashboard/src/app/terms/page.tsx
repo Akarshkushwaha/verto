@@ -6,24 +6,213 @@ export default function TermsOfService() {
       <div className="max-w-3xl mx-auto bg-white p-10 rounded-2xl shadow-sm border border-gray-100">
         <h1 className="text-3xl font-bold text-gray-900 mb-6">Terms of Service</h1>
         <p className="text-sm text-gray-500 mb-8">Last updated: June 2026</p>
-        
+
         <div className="space-y-6 text-gray-700 leading-relaxed">
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-3">1. Acceptance of Terms</h2>
-            <p>By installing the Verto GitHub App or using our dashboard, you agree to these Terms of Service. Verto is currently provided as a free tool to help developers catch pre-deployment issues.</p>
-          </section>
-          
-          <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">2. Service Description</h2>
-            <p>Verto provides automated infrastructure audits and AI-generated code suggestions on your GitHub Pull Requests. While we strive for accuracy, you are ultimately responsible for reviewing and approving any code changes suggested by Verto before merging them into your production branches.</p>
+            <p>
+              By installing the Verto GitHub App, creating an account, or otherwise accessing or using the Verto
+              dashboard and related services (collectively, the &quot;Service&quot;), you agree to be bound by these
+              Terms of Service (&quot;Terms&quot;). If you are using the Service on behalf of an organization, you
+              represent and warrant that you have the authority to bind that organization to these Terms. If you
+              do not agree to these Terms, you must not use the Service.
+            </p>
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">3. Disclaimer of Warranties</h2>
-            <p>Verto is provided "as is" without warranty of any kind. We are not liable for any damages or downtime resulting from the use of our service or the implementation of our automated code suggestions.</p>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">2. Description of Service</h2>
+            <p>
+              Verto is an AI-powered pre-deployment check platform for GitHub Pull Requests. When a Pull Request
+              is opened or updated on a repository where the Verto GitHub App is installed, Verto automatically
+              analyzes the code diff using artificial intelligence to identify potential issues, generate
+              suggestions, and provide automated feedback before code is merged.
+            </p>
+            <p className="mt-2">
+              Verto offers both free and paid tiers. Pricing details are available on our website. While we strive
+              for accuracy and reliability, you are ultimately responsible for reviewing and approving any code
+              changes or suggestions provided by Verto before merging them into your production branches.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">3. Account Registration</h2>
+            <p>
+              To use the Service, you must create an account through our authentication provider, Clerk, using
+              GitHub OAuth. You agree to provide accurate, current, and complete information during registration
+              and to keep your account information up to date.
+            </p>
+            <p className="mt-2">
+              You are responsible for safeguarding your account credentials and for all activity that occurs
+              under your account. You must notify us immediately if you suspect any unauthorized use of your
+              account. We reserve the right to suspend or terminate accounts that violate these Terms.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">4. Acceptable Use Policy</h2>
+            <p>You agree not to use the Service to:</p>
+            <ul className="list-disc pl-6 mt-2 space-y-2">
+              <li>Violate any applicable laws, regulations, or third-party rights.</li>
+              <li>
+                Abuse, disrupt, or interfere with the Service, its infrastructure, or other users&apos; use of
+                the Service, including through automated scripts, bots, or denial-of-service attacks.
+              </li>
+              <li>
+                Reverse engineer, decompile, disassemble, or otherwise attempt to derive the source code,
+                algorithms, or underlying architecture of the Service.
+              </li>
+              <li>
+                Submit malicious code patterns, exploit payloads, or content designed to compromise the
+                integrity of the AI analysis or produce harmful outputs.
+              </li>
+              <li>
+                Resell, sublicense, or redistribute the Service or any outputs generated by the Service without
+                our prior written consent.
+              </li>
+              <li>
+                Use the Service to develop a competing product or service.
+              </li>
+            </ul>
+            <p className="mt-2">
+              We reserve the right to suspend or terminate your access if we determine, in our sole discretion,
+              that you have violated this Acceptable Use Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">5. Intellectual Property</h2>
+            <p>
+              <strong>Verto&apos;s Rights:</strong> The Service, including its software, design, logos,
+              documentation, and all related intellectual property, is owned by Verto and is protected by
+              copyright, trademark, and other applicable laws. These Terms do not grant you any ownership rights
+              in the Service.
+            </p>
+            <p className="mt-2">
+              <strong>Your Rights:</strong> You retain all ownership rights to your code, repositories, and any
+              content you submit through the Service. By using the Service, you grant Verto a limited,
+              non-exclusive, revocable license to access and process your Pull Request diffs solely for the
+              purpose of providing the Service.
+            </p>
+            <p className="mt-2">
+              <strong>AI-Generated Suggestions:</strong> Any suggestions, comments, or feedback generated by
+              Verto&apos;s AI analysis are provided &quot;as-is&quot; for informational purposes only. You are free to use,
+              modify, or discard these suggestions at your discretion. Verto makes no claims of ownership over
+              AI-generated suggestions once delivered to you.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">6. Service Availability &amp; Modifications</h2>
+            <p>
+              We strive to maintain high availability of the Service but do not guarantee uninterrupted or
+              error-free operation. The Service may be temporarily unavailable due to maintenance, updates, or
+              circumstances beyond our control.
+            </p>
+            <p className="mt-2">
+              We reserve the right to modify, suspend, or discontinue any part of the Service at any time, with
+              or without notice. We will make reasonable efforts to notify you of material changes. There is no
+              Service Level Agreement (SLA) guarantee for the free tier. Paid tier SLA terms, if applicable, are
+              defined in the corresponding subscription agreement.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">7. Limitation of Liability</h2>
+            <p>
+              TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL VERTO, ITS DIRECTORS,
+              EMPLOYEES, PARTNERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
+              OR PUNITIVE DAMAGES, INCLUDING WITHOUT LIMITATION LOSS OF PROFITS, DATA, USE, GOODWILL, OR OTHER
+              INTANGIBLE LOSSES, ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF OR INABILITY TO USE THE SERVICE.
+            </p>
+            <p className="mt-2">
+              VERTO&apos;S TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THESE TERMS OR
+              THE SERVICE SHALL NOT EXCEED THE GREATER OF (A) THE TOTAL AMOUNT OF FEES PAID BY YOU TO VERTO IN
+              THE TWELVE (12) MONTHS PRECEDING THE CLAIM, OR (B) ONE HUNDRED U.S. DOLLARS ($100).
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">8. Disclaimer of Warranties</h2>
+            <p>
+              THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, WHETHER
+              EXPRESS, IMPLIED, OR STATUTORY. VERTO SPECIFICALLY DISCLAIMS ALL IMPLIED WARRANTIES OF
+              MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+            </p>
+            <p className="mt-2">
+              VERTO DOES NOT WARRANT THAT THE SERVICE WILL MEET YOUR REQUIREMENTS, THAT THE AI-GENERATED
+              SUGGESTIONS WILL BE ACCURATE, COMPLETE, OR ERROR-FREE, OR THAT THE SERVICE WILL BE AVAILABLE ON AN
+              UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE BASIS. YOU USE THE SERVICE AND RELY ON ANY
+              AI-GENERATED OUTPUT AT YOUR OWN RISK.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">9. Termination</h2>
+            <p>
+              Either party may terminate this agreement at any time. You may terminate by uninstalling the Verto
+              GitHub App from your repositories and deleting your account through the dashboard. We may terminate
+              or suspend your access to the Service at any time, with or without cause, and with or without
+              notice.
+            </p>
+            <p className="mt-2">
+              Upon termination, your right to use the Service will immediately cease. Sections of these Terms
+              that by their nature should survive termination (including, without limitation, intellectual
+              property, limitation of liability, disclaimer of warranties, and governing law) shall survive.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">10. Privacy</h2>
+            <p>
+              Your use of the Service is also governed by our{' '}
+              <Link href="/privacy" className="text-blue-600 hover:text-blue-700 underline">
+                Privacy Policy
+              </Link>
+              , which describes how we collect, use, and protect your information. By using the Service, you
+              acknowledge that you have read and understood our Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">11. Governing Law</h2>
+            <p>
+              These Terms shall be governed by and construed in accordance with the laws of the State of
+              Delaware, United States of America, without regard to its conflict of law provisions. Any legal
+              action or proceeding arising under these Terms shall be brought exclusively in the federal or state
+              courts located in the State of Delaware, and you hereby consent to the personal jurisdiction and
+              venue of such courts.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">12. Changes to Terms</h2>
+            <p>
+              We reserve the right to modify these Terms at any time. When we make material changes, we will
+              provide at least thirty (30) days&apos; advance notice by sending a notification to the email
+              address associated with your account or by posting a prominent notice on the dashboard. Your
+              continued use of the Service after the effective date of the revised Terms constitutes your
+              acceptance of the changes. If you do not agree to the updated Terms, you must discontinue use of
+              the Service before they take effect.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">13. Contact</h2>
+            <p>
+              If you have any questions or concerns about these Terms of Service, please contact us at:
+            </p>
+            <p className="mt-2">
+              <strong>Email:</strong>{' '}
+              <a href="mailto:legal@verto.dev" className="text-blue-600 hover:text-blue-700 underline">
+                legal@verto.dev
+              </a>
+            </p>
+            <p className="mt-1">
+              We aim to respond to all inquiries within 30 business days.
+            </p>
           </section>
         </div>
-        
+
         <div className="mt-12 pt-8 border-t border-gray-100">
           <Link href="/" className="text-blue-600 hover:text-blue-700 font-medium">
             &larr; Back to Home

@@ -1,16 +1,23 @@
 import os
+import re
 import asyncio
 from fastapi import FastAPI, Request, BackgroundTasks, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 from checks import CheckRunner
 from services import GroqService, SlackService, DiscordService, GitHubService
 
 load_dotenv()
 
+limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="Verto API", description="Pre-deployment Check API", version="1.0.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # CORS middleware — allow the Vercel frontend and local dev
 app.add_middleware(
@@ -187,14 +194,15 @@ async def process_pull_request(payload: dict):
                  repo_full_name=repo_full_name,
                  commit_sha=commit_sha,
                  state="error",
-                 description=f"Internal error during checks: {str(e)[:50]}"
+                 description="Internal error during checks. Please contact support."
              )
 
 @app.get("/")
 def read_root():
     return {"message": "Verto API is running"}
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+from typing import Literal
 
 class LinkInstallationRequest(BaseModel):
     installation_id: str
@@ -202,7 +210,8 @@ class LinkInstallationRequest(BaseModel):
 from auth import get_current_user
 
 @app.post("/api/link-installation")
-def link_installation(req: LinkInstallationRequest, current_user: dict = Depends(get_current_user)):
+@limiter.limit("10/minute")
+def link_installation(request: Request, req: LinkInstallationRequest, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         clerk_id = current_user.get("sub")
@@ -231,8 +240,23 @@ class IntegrationsRequest(BaseModel):
     vercel_access_token: str | None = None
     vercel_project_id: str | None = None
 
+    @field_validator('slack_webhook_url')
+    @classmethod
+    def validate_slack_url(cls, v: str | None) -> str | None:
+        if v is not None and not v.startswith('https://hooks.slack.com/'):
+            raise ValueError('slack_webhook_url must start with https://hooks.slack.com/')
+        return v
+
+    @field_validator('discord_webhook_url')
+    @classmethod
+    def validate_discord_url(cls, v: str | None) -> str | None:
+        if v is not None and not v.startswith('https://discord.com/api/webhooks/'):
+            raise ValueError('discord_webhook_url must start with https://discord.com/api/webhooks/')
+        return v
+
 @app.get("/api/integrations")
-def get_integrations(current_user: dict = Depends(get_current_user)):
+@limiter.limit("30/minute")
+def get_integrations(request: Request, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         clerk_id = current_user.get("sub")
@@ -253,7 +277,8 @@ def get_integrations(current_user: dict = Depends(get_current_user)):
         db.close()
 
 @app.post("/api/integrations")
-def update_integrations(req: IntegrationsRequest, current_user: dict = Depends(get_current_user)):
+@limiter.limit("10/minute")
+def update_integrations(request: Request, req: IntegrationsRequest, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         clerk_id = current_user.get("sub")
@@ -278,7 +303,8 @@ def update_integrations(req: IntegrationsRequest, current_user: dict = Depends(g
         db.close()
 
 @app.get("/api/rules")
-def get_rules(current_user: dict = Depends(get_current_user)):
+@limiter.limit("30/minute")
+def get_rules(request: Request, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
@@ -289,14 +315,32 @@ def get_rules(current_user: dict = Depends(get_current_user)):
     finally:
         db.close()
 
-from pydantic import BaseModel
 class RuleCreate(BaseModel):
     name: str
     regex_pattern: str
-    failure_level: str
+    failure_level: Literal["danger", "caution"]
+
+    @field_validator('name')
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        if not (1 <= len(v) <= 100):
+            raise ValueError('name must be between 1 and 100 characters')
+        return v
+
+    @field_validator('regex_pattern')
+    @classmethod
+    def validate_regex_pattern(cls, v: str) -> str:
+        if len(v) > 500:
+            raise ValueError('regex_pattern must be at most 500 characters')
+        try:
+            re.compile(v)
+        except re.error as e:
+            raise ValueError(f'Invalid regex pattern: {e}')
+        return v
 
 @app.post("/api/rules")
-def create_rule(rule: RuleCreate, current_user: dict = Depends(get_current_user)):
+@limiter.limit("10/minute")
+def create_rule(request: Request, rule: RuleCreate, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
         # Get the first installation for the user (for MVP, assuming 1 installation per user)
@@ -339,7 +383,8 @@ def delete_rule(rule_id: int, current_user: dict = Depends(get_current_user)):
 
 
 @app.get("/api/stats")
-def get_stats(current_user: dict = Depends(get_current_user)):
+@limiter.limit("60/minute")
+def get_stats(request: Request, current_user: dict = Depends(get_current_user)):
     """Return aggregate stats from the deploy_checks table filtered by user installations."""
     db = SessionLocal()
     try:
@@ -357,7 +402,8 @@ def get_stats(current_user: dict = Depends(get_current_user)):
 
 
 @app.get("/api/checks")
-def get_checks(current_user: dict = Depends(get_current_user)):
+@limiter.limit("60/minute")
+def get_checks(request: Request, current_user: dict = Depends(get_current_user)):
     """Return the 50 most recent deploy checks with their results filtered by user installations."""
     db = SessionLocal()
     try:
@@ -395,7 +441,8 @@ def get_checks(current_user: dict = Depends(get_current_user)):
 
 
 @app.get("/api/checks/{check_id}")
-def get_check(check_id: int, current_user: dict = Depends(get_current_user)):
+@limiter.limit("60/minute")
+def get_check(request: Request, check_id: int, current_user: dict = Depends(get_current_user)):
     """Return a single deploy check with full results by ID."""
     db = SessionLocal()
     try:
@@ -425,6 +472,7 @@ def get_check(check_id: int, current_user: dict = Depends(get_current_user)):
         db.close()
 
 @app.post("/webhooks/github")
+@limiter.limit("30/minute")
 async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     try:
         signature = request.headers.get("X-Hub-Signature-256")
@@ -461,7 +509,7 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
         raise
     except Exception as e:
         print(f"Error handling webhook: {e}")
-        return JSONResponse(content={"error": str(e)}, status_code=400)
+        return JSONResponse(content={"error": "Webhook processing failed"}, status_code=400)
 
 if __name__ == "__main__":
     import uvicorn

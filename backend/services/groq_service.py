@@ -56,10 +56,11 @@ Rules:
             return json.loads(result_str)
         except Exception as e:
             # Fallback in case of error
+            print(f"Failed to generate summary: {str(e)}")
             return {
                 "confidence_score": 0,
                 "status": "ERROR",
-                "summary_text": f"Failed to generate summary: {str(e)}"
+                "summary_text": "AI summary generation failed. Please check the raw check results."
             }
 
     async def agentic_fix_code(self, original_code: str, issue_description: str) -> str:

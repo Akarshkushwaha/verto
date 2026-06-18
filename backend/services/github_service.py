@@ -7,6 +7,8 @@ class GitHubService:
     def __init__(self):
         self.app_id = os.environ.get("GITHUB_APP_ID")
         self.webhook_secret = os.environ.get("GITHUB_WEBHOOK_SECRET", "")
+        if not self.webhook_secret:
+            raise ValueError("GITHUB_WEBHOOK_SECRET environment variable must be set")
         
         private_key_path = os.environ.get("GITHUB_PRIVATE_KEY_PATH", "github_app_private_key.pem")
         try:
