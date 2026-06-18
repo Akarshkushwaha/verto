@@ -321,9 +321,15 @@ def create_rule(rule: RuleCreate, current_user: dict = Depends(get_current_user)
 def delete_rule(rule_id: int, current_user: dict = Depends(get_current_user)):
     db = SessionLocal()
     try:
+        user_insts = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == current_user.get("sub")).all()
+        inst_ids = [ui.github_installation_id for ui in user_insts]
+        
         rule = db.query(CustomRule).filter(CustomRule.id == rule_id).first()
         if not rule:
             raise HTTPException(status_code=404, detail="Rule not found")
+        if rule.installation_id not in inst_ids:
+            raise HTTPException(status_code=403, detail="Not authorized to delete this rule")
+            
         db.delete(rule)
         db.commit()
         return {"status": "deleted"}
