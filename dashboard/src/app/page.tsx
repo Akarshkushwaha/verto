@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ShieldCheck, Zap, Database, GitPullRequest, CheckCircle, AlertTriangle, XCircle, Check, Sparkles, LayoutDashboard, Terminal, ArrowRight, Clock, Activity, TrendingUp, BarChart3, Search } from 'lucide-react';
 import { NavbarActions } from '@/components/NavbarActions';
+import { GlobeBackground } from '@/components/GlobeBackground';
 
 const GithubIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" className={className}>
@@ -43,128 +44,8 @@ export default function LandingPage() {
         {/* Background Grid Spotlight */}
         <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)' }}></div>
 
-        {/* Matrix-style Left (Code) */}
-        <div className="absolute left-0 top-0 w-[400px] h-[200%] pointer-events-none opacity-30 hidden xl:block" style={{ maskImage: 'linear-gradient(to bottom, transparent, black 20%, black 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 20%, black 80%, transparent)' }}>
-          <div className="animate-scroll-up font-mono text-[10px] text-blue-500/70 whitespace-pre leading-[2.5] tracking-widest text-left pl-8">
-            {`import { useState, useEffect } from 'react';
-import { db } from '@/lib/db';
-import { metrics } from '@/lib/metrics';
-
-export async function analyzeCommit(sha: string) {
-  const t0 = performance.now();
-  console.log(\`[Analyzer] Starting check for \${sha}\`);
-  
-  try {
-    const ast = await parseRepository(sha);
-    const issues = [];
-
-    // Check 1: N+1 Queries
-    const queries = ast.findNodes('DatabaseQuery');
-    for (const q of queries) {
-      if (q.inLoop) {
-        issues.push({ type: 'N+1', severity: 'High', node: q });
-      }
-    }
-
-    // Check 2: Migrations
-    const migrations = await getMigrations(sha);
-    for (const m of migrations) {
-      if (m.isDestructive) {
-        issues.push({ type: 'Migration', severity: 'Critical', node: m });
-      }
-    }
-
-    metrics.timing('analyze', performance.now() - t0);
-    return issues;
-
-  } catch (err) {
-    console.error('Analysis failed', err);
-    throw err;
-  }
-}
-
-// Repeating for continuous scroll effect...
-import { useState, useEffect } from 'react';
-import { db } from '@/lib/db';
-import { metrics } from '@/lib/metrics';
-
-export async function analyzeCommit(sha: string) {
-  const t0 = performance.now();
-  console.log(\`[Analyzer] Starting check for \${sha}\`);
-  
-  try {
-    const ast = await parseRepository(sha);
-    const issues = [];
-
-    // Check 1: N+1 Queries
-    const queries = ast.findNodes('DatabaseQuery');
-    for (const q of queries) {
-      if (q.inLoop) {
-        issues.push({ type: 'N+1', severity: 'High', node: q });
-      }
-    }
-
-    // Check 2: Migrations
-    const migrations = await getMigrations(sha);
-    for (const m of migrations) {
-      if (m.isDestructive) {
-        issues.push({ type: 'Migration', severity: 'Critical', node: m });
-      }
-    }
-
-    metrics.timing('analyze', performance.now() - t0);
-    return issues;
-
-  } catch (err) {
-    console.error('Analysis failed', err);
-    throw err;
-  }
-}`}
-          </div>
-        </div>
-
-        {/* Matrix-style Right (Logs) */}
-        <div className="absolute right-0 top-0 w-[400px] h-[200%] pointer-events-none opacity-30 hidden xl:block" style={{ maskImage: 'linear-gradient(to bottom, transparent, black 20%, black 80%, transparent)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 20%, black 80%, transparent)' }}>
-          <div className="animate-scroll-down font-mono text-[10px] text-purple-500/70 whitespace-pre leading-[2.5] tracking-widest text-right pr-8">
-            {`[INFO] Initializing Verto Environment
-[INFO] Fetching branch 'feature/new-dashboard'
-[INFO] Resolving dependencies... 243 packages
-[SUCCESS] Dependencies installed in 1.2s
-[INFO] Starting AST parser on 42 modified files
-[WARN] Unused variable 'config' in src/utils.ts
-[INFO] Scanning for database anti-patterns...
-[ERROR] Potential N+1 query detected!
-  File: src/api/users.ts:42
-  Context: 'for (const user of users) { await db.query(...) }'
-  Severity: HIGH
-[INFO] Analyzing Prisma schema migrations...
-[SUCCESS] No destructive operations found.
-[INFO] Verifying environment variables against .env.example
-[SUCCESS] All secrets accounted for.
-[INFO] Generating PR review comment...
-[SUCCESS] Comment posted to GitHub PR #402
-[INFO] Analysis complete. Took 3.4s
-
-[INFO] Initializing Verto Environment
-[INFO] Fetching branch 'feature/new-dashboard'
-[INFO] Resolving dependencies... 243 packages
-[SUCCESS] Dependencies installed in 1.2s
-[INFO] Starting AST parser on 42 modified files
-[WARN] Unused variable 'config' in src/utils.ts
-[INFO] Scanning for database anti-patterns...
-[ERROR] Potential N+1 query detected!
-  File: src/api/users.ts:42
-  Context: 'for (const user of users) { await db.query(...) }'
-  Severity: HIGH
-[INFO] Analyzing Prisma schema migrations...
-[SUCCESS] No destructive operations found.
-[INFO] Verifying environment variables against .env.example
-[SUCCESS] All secrets accounted for.
-[INFO] Generating PR review comment...
-[SUCCESS] Comment posted to GitHub PR #402
-[INFO] Analysis complete. Took 3.4s`}
-          </div>
-        </div>
+        {/* 3D Interactive Globe Background */}
+        <GlobeBackground />
 
         <div className="max-w-5xl mx-auto px-6 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-blue-700 text-xs font-bold mb-10 border border-white shadow-sm uppercase tracking-widest">
