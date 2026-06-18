@@ -88,10 +88,6 @@ export default function PrivacyPolicy() {
               <li>
                 <strong>Neon</strong> — Provides our serverless PostgreSQL database infrastructure. Analytical
                 metadata (repository names, PR numbers, check statuses) is stored in Neon&apos;s managed database.
-                For more information, see{' '}
-                <a href="https://neon.tech/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 underline">
-                  Neon&apos;s Privacy Policy
-                </a>.
               </li>
             </ul>
             <p className="mt-2">
@@ -152,52 +148,7 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">8. Your Rights</h2>
-            <p>
-              Depending on your location, you may have certain rights regarding your personal data:
-            </p>
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">GDPR Rights (EEA/UK Residents)</h3>
-              <ul className="list-disc pl-6 space-y-1">
-                <li><strong>Right of Access:</strong> Request a copy of the personal data we hold about you.</li>
-                <li><strong>Right to Rectification:</strong> Request correction of inaccurate or incomplete data.</li>
-                <li><strong>Right to Erasure:</strong> Request deletion of your personal data (&quot;right to be forgotten&quot;).</li>
-                <li><strong>Right to Data Portability:</strong> Request your data in a structured, machine-readable format.</li>
-                <li><strong>Right to Object:</strong> Object to processing of your personal data for certain purposes.</li>
-              </ul>
-            </div>
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-2">CCPA Rights (California Residents)</h3>
-              <ul className="list-disc pl-6 space-y-1">
-                <li><strong>Right to Know:</strong> Request disclosure of the categories and specific pieces of personal information collected.</li>
-                <li><strong>Right to Delete:</strong> Request deletion of personal information we have collected.</li>
-                <li><strong>Right to Opt-Out:</strong> Opt out of the sale of personal information. Note: Verto does not sell your personal data.</li>
-              </ul>
-            </div>
-            <p className="mt-3">
-              To exercise any of these rights, please contact us at{' '}
-              <a href="mailto:privacy@verto.dev" className="text-blue-600 hover:text-blue-700 underline">
-                privacy@verto.dev
-              </a>. We will respond to your request within 30 days.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">9. Children&apos;s Privacy</h2>
-            <p>
-              Verto is not intended for use by children under the age of 13. We do not knowingly collect
-              personal information from children under 13 in compliance with the Children&apos;s Online Privacy
-              Protection Act (COPPA). If we become aware that we have inadvertently collected personal data from
-              a child under 13, we will take steps to delete that information as promptly as possible. If you
-              believe a child under 13 has provided us with personal data, please contact us at{' '}
-              <a href="mailto:privacy@verto.dev" className="text-blue-600 hover:text-blue-700 underline">
-                privacy@verto.dev
-              </a>.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">10. Changes to This Policy</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">8. Changes to This Policy</h2>
             <p>
               We may update this Privacy Policy from time to time to reflect changes in our practices,
               technologies, legal requirements, or other factors. When we make material changes, we will notify
@@ -208,15 +159,15 @@ export default function PrivacyPolicy() {
           </section>
 
           <section>
-            <h2 className="text-xl font-semibold text-gray-900 mb-3">11. Contact Us</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-3">9. Contact Us</h2>
             <p>
               If you have any questions, concerns, or requests regarding this Privacy Policy or our data
               practices, please contact us at:
             </p>
             <p className="mt-2">
               <strong>Email:</strong>{' '}
-              <a href="mailto:privacy@verto.dev" className="text-blue-600 hover:text-blue-700 underline">
-                privacy@verto.dev
+              <a href="mailto:akarshkushwaha593@gmail.com" className="text-blue-600 hover:text-blue-700 underline">
+                akarshkushwaha593@gmail.com
               </a>
             </p>
             <p className="mt-1">

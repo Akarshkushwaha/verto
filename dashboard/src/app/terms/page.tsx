@@ -119,30 +119,30 @@ export default function TermsOfService() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-3">7. Limitation of Liability</h2>
             <p>
-              TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL VERTO, ITS DIRECTORS,
-              EMPLOYEES, PARTNERS, OR AFFILIATES BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
-              OR PUNITIVE DAMAGES, INCLUDING WITHOUT LIMITATION LOSS OF PROFITS, DATA, USE, GOODWILL, OR OTHER
-              INTANGIBLE LOSSES, ARISING OUT OF OR IN CONNECTION WITH YOUR USE OF OR INABILITY TO USE THE SERVICE.
+              To the maximum extent permitted by applicable law, in no event shall Verto, its directors,
+              employees, partners, or affiliates be liable for any indirect, incidental, special, consequential,
+              or punitive damages, including without limitation loss of profits, data, use, goodwill, or other
+              intangible losses, arising out of or in connection with your use of or inability to use the Service.
             </p>
             <p className="mt-2">
-              VERTO&apos;S TOTAL AGGREGATE LIABILITY FOR ALL CLAIMS ARISING OUT OF OR RELATING TO THESE TERMS OR
-              THE SERVICE SHALL NOT EXCEED THE GREATER OF (A) THE TOTAL AMOUNT OF FEES PAID BY YOU TO VERTO IN
-              THE TWELVE (12) MONTHS PRECEDING THE CLAIM, OR (B) ONE HUNDRED U.S. DOLLARS ($100).
+              Verto&apos;s total aggregate liability for all claims arising out of or relating to these Terms or
+              the Service shall not exceed the greater of (a) the total amount of fees paid by you to Verto in
+              the twelve (12) months preceding the claim, or (b) one hundred U.S. dollars ($100).
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-3">8. Disclaimer of Warranties</h2>
             <p>
-              THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, WHETHER
-              EXPRESS, IMPLIED, OR STATUTORY. VERTO SPECIFICALLY DISCLAIMS ALL IMPLIED WARRANTIES OF
-              MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+              The Service is provided &quot;as is&quot; and &quot;as available&quot; without warranties of any kind, whether
+              express, implied, or statutory. Verto specifically disclaims all implied warranties of
+              merchantability, fitness for a particular purpose, title, and non-infringement.
             </p>
             <p className="mt-2">
-              VERTO DOES NOT WARRANT THAT THE SERVICE WILL MEET YOUR REQUIREMENTS, THAT THE AI-GENERATED
-              SUGGESTIONS WILL BE ACCURATE, COMPLETE, OR ERROR-FREE, OR THAT THE SERVICE WILL BE AVAILABLE ON AN
-              UNINTERRUPTED, TIMELY, SECURE, OR ERROR-FREE BASIS. YOU USE THE SERVICE AND RELY ON ANY
-              AI-GENERATED OUTPUT AT YOUR OWN RISK.
+              Verto does not warrant that the Service will meet your requirements, that the AI-generated
+              suggestions will be accurate, complete, or error-free, or that the Service will be available on an
+              uninterrupted, timely, secure, or error-free basis. You use the Service and rely on any
+              AI-generated output at your own risk.
             </p>
           </section>
 
@@ -203,8 +203,8 @@ export default function TermsOfService() {
             </p>
             <p className="mt-2">
               <strong>Email:</strong>{' '}
-              <a href="mailto:legal@verto.dev" className="text-blue-600 hover:text-blue-700 underline">
-                legal@verto.dev
+              <a href="mailto:akarshkushwaha593@gmail.com" className="text-blue-600 hover:text-blue-700 underline">
+                akarshkushwaha593@gmail.com
               </a>
             </p>
             <p className="mt-1">
