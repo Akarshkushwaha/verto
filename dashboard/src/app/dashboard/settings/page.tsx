@@ -152,19 +152,25 @@ export default function SettingsPage() {
     }
   };
 
-  const handleQuickAddRule = async (ruleTemplate: { name: string, regex_pattern: string, failure_level: string }) => {
+  const handleQuickAddRule = async (ruleTemplate: { name: string, regex_pattern: string, failure_level: string, desc?: string }) => {
     try {
       const token = await getToken();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
       const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      
+      const { desc, ...payload } = ruleTemplate;
+      
       const res = await fetch(`${API_URL}/api/rules`, {
         method: 'POST',
         headers,
-        body: JSON.stringify(ruleTemplate)
+        body: JSON.stringify(payload)
       });
       if (res.ok) {
         const rule = await res.json();
-        setRules([...rules, rule]);
+        setRules(prev => [...prev, rule]);
+      } else {
+        const errData = await res.text();
+        console.error("Failed to add rule:", errData);
       }
     } catch (err) {
       console.error(err);
