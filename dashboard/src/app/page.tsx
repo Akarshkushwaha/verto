@@ -188,27 +188,85 @@ export default function LandingPage() {
           <p className="text-xl text-gray-600 mb-16 max-w-3xl mx-auto font-medium">
             View the history, metrics, and details of every PR check across your entire organization in one secure, beautiful Next.js dashboard.
           </p>
-          <div className="glass-card p-4 mx-auto max-w-5xl">
-            {/* Abstract dashboard graphic */}
-            <div className="rounded-xl overflow-hidden bg-gray-900 shadow-2xl border border-gray-800 flex flex-col">
-              <div className="h-12 bg-gray-950 border-b border-gray-800 flex items-center px-6 gap-3">
-                <div className="w-3 h-3 rounded-full bg-rose-500"></div>
-                <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-                <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-              </div>
-              <div className="p-8 grid grid-cols-3 gap-6">
-                <div className="col-span-3 lg:col-span-1 space-y-4">
-                  <div className="h-24 bg-blue-900/40 rounded-xl border border-blue-800/50"></div>
-                  <div className="h-24 bg-emerald-900/40 rounded-xl border border-emerald-800/50"></div>
-                  <div className="h-24 bg-purple-900/40 rounded-xl border border-purple-800/50"></div>
+          <div className="glass-card p-2 mx-auto max-w-5xl bg-white/20">
+            {/* Realistic dashboard mockup */}
+            <div className="rounded-xl overflow-hidden bg-gray-900 shadow-2xl border border-gray-800 flex flex-col text-left">
+              {/* Fake Browser Header */}
+              <div className="h-12 bg-gray-950 border-b border-gray-800 flex items-center justify-between px-4">
+                <div className="flex gap-2">
+                  <div className="w-3 h-3 rounded-full bg-rose-500"></div>
+                  <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                  <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
                 </div>
-                <div className="col-span-3 lg:col-span-2 bg-gray-800/50 rounded-xl border border-gray-700 p-6">
-                  <div className="h-8 bg-gray-700 rounded-lg w-1/3 mb-6"></div>
-                  <div className="space-y-3">
-                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
-                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
-                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
-                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
+                <div className="text-xs text-gray-500 font-mono bg-gray-900 px-4 py-1 rounded-md border border-gray-800">verto.dev/dashboard</div>
+                <div className="w-12"></div> {/* spacer */}
+              </div>
+              
+              {/* Dashboard Body */}
+              <div className="p-6 grid grid-cols-4 gap-6 bg-gray-900">
+                {/* Sidebar */}
+                <div className="col-span-1 border-r border-gray-800 pr-4 space-y-4 hidden md:block">
+                  <div className="flex items-center gap-3 text-gray-300 text-sm font-medium bg-gray-800 px-3 py-2 rounded-lg"><LayoutDashboard className="w-4 h-4 text-blue-400"/> Overview</div>
+                  <div className="flex items-center gap-3 text-gray-500 text-sm font-medium px-3 py-2 hover:text-gray-300"><GitPullRequest className="w-4 h-4"/> Pull Requests</div>
+                  <div className="flex items-center gap-3 text-gray-500 text-sm font-medium px-3 py-2 hover:text-gray-300"><ShieldCheck className="w-4 h-4"/> Security</div>
+                  <div className="flex items-center gap-3 text-gray-500 text-sm font-medium px-3 py-2 hover:text-gray-300"><Zap className="w-4 h-4"/> Performance</div>
+                </div>
+                
+                {/* Main Content */}
+                <div className="col-span-4 md:col-span-3 space-y-6">
+                  {/* Top Stats */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="bg-gray-800/40 border border-gray-700/50 p-5 rounded-xl">
+                      <div className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Total Checks</div>
+                      <div className="text-3xl font-extrabold text-white">12,403</div>
+                    </div>
+                    <div className="bg-gray-800/40 border border-gray-700/50 p-5 rounded-xl">
+                      <div className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Blocked PRs</div>
+                      <div className="text-3xl font-extrabold text-rose-400">42</div>
+                    </div>
+                    <div className="bg-gray-800/40 border border-gray-700/50 p-5 rounded-xl">
+                      <div className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">Safe Rate</div>
+                      <div className="text-3xl font-extrabold text-emerald-400">99.6%</div>
+                    </div>
+                  </div>
+                  
+                  {/* Recent Activity */}
+                  <div className="bg-gray-800/40 border border-gray-700/50 rounded-xl p-6">
+                    <div className="text-white font-bold mb-4">Recent Activity</div>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm border-b border-gray-700/50 pb-3">
+                        <div className="flex items-center gap-3">
+                          <CheckCircle className="w-5 h-5 text-emerald-400" />
+                          <div>
+                            <div className="text-gray-200 font-medium">Update migration script</div>
+                            <div className="text-gray-500 text-xs">#402 · 2 minutes ago</div>
+                          </div>
+                        </div>
+                        <span className="text-emerald-400 font-bold bg-emerald-400/10 border border-emerald-400/20 px-2 py-1 rounded text-xs uppercase tracking-wider">Passed</span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-sm border-b border-gray-700/50 pb-3">
+                        <div className="flex items-center gap-3">
+                          <AlertTriangle className="w-5 h-5 text-rose-400" />
+                          <div>
+                            <div className="text-gray-200 font-medium">Drop users table</div>
+                            <div className="text-gray-500 text-xs">#401 · 15 minutes ago</div>
+                          </div>
+                        </div>
+                        <span className="text-rose-400 font-bold bg-rose-400/10 border border-rose-400/20 px-2 py-1 rounded text-xs uppercase tracking-wider">Blocked</span>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-3">
+                          <CheckCircle className="w-5 h-5 text-emerald-400" />
+                          <div>
+                            <div className="text-gray-200 font-medium">Add Stripe webhook endpoint</div>
+                            <div className="text-gray-500 text-xs">#400 · 1 hour ago</div>
+                          </div>
+                        </div>
+                        <span className="text-emerald-400 font-bold bg-emerald-400/10 border border-emerald-400/20 px-2 py-1 rounded text-xs uppercase tracking-wider">Passed</span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
