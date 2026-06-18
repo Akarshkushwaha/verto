@@ -59,27 +59,34 @@ body {
 }
 
 /* Animated Orbs */
-.mesh-orb-1, .mesh-orb-2 {
+.mesh-orb-1, .mesh-orb-2, .mesh-orb-3 {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
+  filter: blur(120px);
   z-index: -1;
   animation: float 20s infinite ease-in-out alternate;
 }
 .mesh-orb-1 {
-  width: 500px;
-  height: 500px;
-  background: rgba(59, 130, 246, 0.15); /* Soft Blue */
-  top: -100px;
-  left: -100px;
-}
-.mesh-orb-2 {
   width: 600px;
   height: 600px;
-  background: rgba(167, 139, 250, 0.12); /* Soft Purple */
-  bottom: -200px;
-  right: -100px;
+  background: rgba(56, 189, 248, 0.35); /* Cyan/Blue */
+  top: 10%;
+  left: 5%;
+}
+.mesh-orb-2 {
+  width: 800px;
+  height: 800px;
+  background: rgba(232, 121, 249, 0.25); /* Pink/Purple */
+  top: 20%;
+  right: 5%;
+  animation-delay: -5s;
+}
+.mesh-orb-3 {
+  width: 500px;
+  height: 500px;
+  background: rgba(99, 102, 241, 0.3); /* Indigo */
+  bottom: 10%;
+  left: 30%;
   animation-delay: -10s;
 }
 

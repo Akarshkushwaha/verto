@@ -9,6 +9,7 @@ export default function LandingPage() {
       <div className="mesh-bg">
         <div className="mesh-orb-1"></div>
         <div className="mesh-orb-2"></div>
+        <div className="mesh-orb-3"></div>
       </div>
 
       {/* ── Navbar ── */}
@@ -43,7 +44,7 @@ export default function LandingPage() {
           </div>
 
           <h1 className="text-6xl md:text-[84px] font-extrabold text-gray-900 tracking-tighter leading-[1.05] mb-8 drop-shadow-sm">
-            Build Faster. <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Together.</span>
+            Stop bad deploys<br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">before they happen.</span>
           </h1>
 
           <p className="text-2xl text-gray-600 max-w-3xl mx-auto mb-14 leading-relaxed font-medium">
@@ -55,7 +56,7 @@ export default function LandingPage() {
               Get Started Free
             </Link>
             <a href="#setup" className="px-10 py-4 text-lg font-semibold text-gray-700 bg-white/50 backdrop-blur-md border border-white rounded-full hover:bg-white/80 hover:shadow-md transition-all">
-              Book a Demo
+              See how it works
             </a>
           </div>
           
@@ -74,13 +75,17 @@ export default function LandingPage() {
       {/* ── Features ── */}
       <section id="features" className="py-32 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="text-center mb-16 relative z-10">
+            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">Every check you need, automated.</h2>
+            <p className="text-gray-500 text-lg max-w-xl mx-auto">Plug in once. Verto runs before every merge — so your team ships with confidence.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
             {[
-              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Flow IDE', desc: 'Integrated development with AI-assist running natively.' },
-              { icon: Zap, color: 'text-purple-600', bg: 'bg-purple-50', title: 'CI/CD Pipeline', desc: 'Automated deployments and testing caught before production.' },
-              { icon: Database, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Team Collab', desc: 'Real-time editing and feedback across your entire repo.' },
+              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Scans your codebase and .env.example to catch missing or leaked secrets before they hit production.' },
+              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes — column drops, missing indexes, table renames — and flags them for review.' },
+              { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Performance Checks', desc: 'Catches N+1 query patterns and large bundle size increases that could silently degrade your app.' },
             ].map((f) => (
-              <div key={f.title} className="glass-card p-10 flex flex-col items-start">
+              <div key={f.title} className="glass-card p-10 flex flex-col items-start bg-white/40">
                 <div className={`w-14 h-14 ${f.bg} rounded-2xl flex items-center justify-center mb-6 shadow-sm`}>
                   <f.icon className={`w-7 h-7 ${f.color}`} />
                 </div>

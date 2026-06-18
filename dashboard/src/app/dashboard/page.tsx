@@ -74,6 +74,7 @@ export default function Dashboard() {
       <div className="mesh-bg">
         <div className="mesh-orb-1"></div>
         <div className="mesh-orb-2"></div>
+        <div className="mesh-orb-3"></div>
       </div>
 
       {/* ── Page Header ── */}
