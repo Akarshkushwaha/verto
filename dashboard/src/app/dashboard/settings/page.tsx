@@ -475,7 +475,7 @@ export default function SettingsPage() {
                 <h3 className="text-sm font-semibold text-gray-900 mb-2">Connect your repository first</h3>
                 <p className="text-xs text-gray-600 mb-5 max-w-md mx-auto leading-relaxed">
                   Custom rules must be linked to a specific GitHub repository. Connect Verto to your GitHub account to get started. 
-                  (If you already installed the Verto App on GitHub, click below to finish linking it to your account.)
+                  (If you modify settings directly on GitHub, simply return to this Verto tab and refresh the page to sync your changes.)
                 </p>
                 <Link href="/setup" className="inline-flex items-center justify-center gap-2 btn-primary px-6 py-2.5">
                   Connect GitHub Repository <ArrowRight className="w-4 h-4" />
@@ -484,7 +484,8 @@ export default function SettingsPage() {
             ) : (
               <>
                 {isAddingRule && (
-              <form onSubmit={handleAddRule} className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
+              <div className="space-y-6 mb-6">
+              <form onSubmit={handleAddRule} className="p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">Rule Name</label>
                   <input type="text" required value={newRule.name} onChange={e => setNewRule({...newRule, name: e.target.value})} className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2 placeholder-gray-400" placeholder="e.g., No AWS Keys" />
@@ -502,14 +503,9 @@ export default function SettingsPage() {
                 </div>
                 <button type="submit" className="btn-primary w-full">Save Rule</button>
               </form>
-            )}
-
-            {rules.length === 0 && !isAddingRule ? (
-              <div className="bg-gray-50 border border-gray-200 border-dashed rounded-lg p-6">
-                <div className="text-center mb-6">
-                  <p className="text-sm font-medium text-gray-900">No custom rules configured yet.</p>
-                  <p className="text-xs text-gray-500 mt-1">Get started instantly with a recommended template.</p>
-                </div>
+              
+              <div className="border-t border-gray-200 pt-6">
+                <h3 className="text-sm font-semibold text-gray-900 mb-3">Or use a recommended template</h3>
                 <div className="grid grid-cols-1 gap-3">
                   {RECOMMENDED_RULES.map((template, idx) => (
                     <div key={idx} className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-300 transition-colors">
@@ -524,7 +520,10 @@ export default function SettingsPage() {
                         <code className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded mt-1.5 inline-block font-mono">{template.regex_pattern}</code>
                       </div>
                       <button 
-                        onClick={() => handleQuickAddRule(template)} 
+                        onClick={() => {
+                          handleQuickAddRule(template);
+                          setIsAddingRule(false);
+                        }} 
                         className="text-xs font-medium bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex-shrink-0 sm:self-center"
                       >
                         Quick Add
@@ -533,7 +532,20 @@ export default function SettingsPage() {
                   ))}
                 </div>
               </div>
-            ) : (
+            </div>
+            )}
+
+            {rules.length === 0 && !isAddingRule && (
+              <div className="bg-gray-50 border border-gray-200 border-dashed rounded-lg p-6">
+                <div className="text-center">
+                  <p className="text-sm font-medium text-gray-900">No custom rules configured yet.</p>
+                  <p className="text-xs text-gray-500 mt-1 mb-4">Click "Add Rule" to define a manual rule or pick a template.</p>
+                  <button onClick={() => setIsAddingRule(true)} className="btn-primary text-xs px-4 py-2">Add your first rule</button>
+                </div>
+              </div>
+            )}
+            
+            {rules.length > 0 && !isAddingRule && (
               <div className="space-y-3">
                 {rules.map(rule => (
                   <div key={rule.id} className="flex items-start justify-between p-4 bg-gray-50/50 border border-gray-100 rounded-lg hover:bg-gray-50 transition-colors">

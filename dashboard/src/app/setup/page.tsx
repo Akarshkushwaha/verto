@@ -22,6 +22,8 @@ function SetupContent() {
   const searchParams = useSearchParams();
   const { getToken } = useAuth();
   const installationId = searchParams.get("installation_id");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState("");
 
   useEffect(() => {
     async function linkInstallation() {
@@ -54,6 +56,34 @@ function SetupContent() {
       setCompletedSteps((prev) => [...prev, step]);
     }
     if (step < steps.length) setActiveStep(step + 1);
+  };
+
+  const handleVerifyInstallation = async () => {
+    setIsVerifying(true);
+    setVerifyError("");
+    try {
+      const token = await getToken();
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_URL}/api/integrations`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.has_installation) {
+          markDone(2);
+        } else {
+          setVerifyError("We couldn't detect a linked GitHub App installation. Please install the app first, or refresh if you just completed it.");
+        }
+      } else {
+        setVerifyError("Failed to check installation status. Please try again.");
+      }
+    } catch (err) {
+      setVerifyError("Network error. Please try again.");
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   return (
@@ -195,7 +225,7 @@ function SetupContent() {
                     <GitBranch className="w-10 h-10 text-gray-700 mb-3" />
                     <h3 className="text-lg font-bold text-gray-900 mb-2">Install Verto</h3>
                     <p className="text-sm text-gray-500 mb-5 max-w-md">
-                      You can choose to install it on all repositories or only specific ones you want to protect.
+                      You can choose to install it on all repositories or only specific ones you want to protect. (If you change your mind on GitHub, just close that tab and return here).
                     </p>
                     <a 
                       href={GITHUB_APP_INSTALL_URL} 
@@ -207,9 +237,20 @@ function SetupContent() {
                     </a>
                   </div>
 
-                  <button onClick={() => markDone(2)} className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition-colors">
-                    Done, continue <ChevronRight className="w-4 h-4" />
-                  </button>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <button 
+                      onClick={handleVerifyInstallation} 
+                      disabled={isVerifying}
+                      className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl text-sm transition-colors"
+                    >
+                      {isVerifying ? "Verifying..." : "Done, continue >"}
+                    </button>
+                    {verifyError && (
+                      <span className="text-xs font-medium text-red-600 bg-red-50 px-3 py-1.5 rounded-lg border border-red-100">
+                        {verifyError}
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
