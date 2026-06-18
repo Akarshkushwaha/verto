@@ -40,90 +40,90 @@ export default function LandingPage() {
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-32 pb-24 text-center min-h-[700px] flex flex-col justify-center">
         
-        {/* Left Side: Faded IDE Panel */}
+        {/* Left Side: 3D IDE Panel */}
         <div 
-          className="hidden xl:block absolute left-0 top-0 bottom-0 w-[450px] pointer-events-none opacity-40 select-none"
-          style={{ WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)', maskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)' }}
+          className="hidden xl:block absolute left-[-40px] top-32 w-[480px] z-0 animate-float-slow"
+          style={{ transform: 'perspective(1200px) rotateY(12deg) rotateX(4deg) rotateZ(-2deg)' }}
         >
-          <div className="h-full w-full bg-slate-900 border-r border-slate-800 p-8 font-mono text-[13px] overflow-hidden text-left shadow-2xl">
-            <div className="flex gap-2 mb-8">
+          <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 font-mono text-[12px] overflow-hidden text-left shadow-2xl shadow-blue-900/20">
+            <div className="flex gap-2 mb-6">
               <div className="w-3 h-3 rounded-full bg-rose-500"></div>
               <div className="w-3 h-3 rounded-full bg-amber-500"></div>
               <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
             </div>
             
-            <div className="space-y-4 text-slate-400">
-              <div className="animate-pulse"><span className="text-purple-400">import</span> {'{'} <span className="text-blue-400">PrismaClient</span> {'}'} <span className="text-purple-400">from</span> <span className="text-emerald-400">'@prisma/client'</span>;</div>
-              <div className="mb-6"><span className="text-purple-400">const</span> prisma = <span className="text-purple-400">new</span> <span className="text-blue-400">PrismaClient</span>();</div>
+            <div className="space-y-3 text-slate-400">
+              <div><span className="text-purple-400">import</span> {'{'} <span className="text-blue-400">PrismaClient</span> {'}'} <span className="text-purple-400">from</span> <span className="text-emerald-400">'@prisma/client'</span>;</div>
+              <div className="mb-4"><span className="text-purple-400">const</span> prisma = <span className="text-purple-400">new</span> <span className="text-blue-400">PrismaClient</span>();</div>
               
-              <div className="text-slate-500 italic mt-8">// Verto: N+1 Query Detected</div>
+              <div className="text-slate-500 italic mt-6">// Verto: N+1 Query Detected</div>
               <div><span className="text-purple-400">const</span> users = <span className="text-purple-400">await</span> prisma.user.<span className="text-blue-400">findMany</span>();</div>
               <div><span className="text-purple-400">for</span> (<span className="text-purple-400">const</span> user <span className="text-purple-400">of</span> users) {'{'}</div>
-              <div className="pl-6 border-l border-rose-500/30 bg-rose-500/10 py-1">
+              <div className="pl-6 border-l-2 border-rose-500/50 bg-rose-500/10 py-2 rounded-r">
                 <span className="text-purple-400">const</span> posts = <span className="text-purple-400">await</span> prisma.post.<span className="text-blue-400">findMany</span>({'{'}
                 <div className="pl-4">where: {'{'} authorId: user.id {'}'}</div>
                 {'}'});
               </div>
               <div>{'}'}</div>
 
-              <div className="text-slate-500 italic mt-8">// Verto: Destructive Migration</div>
+              <div className="text-slate-500 italic mt-6">// Verto: Destructive Migration</div>
               <div><span className="text-purple-400">ALTER TABLE</span> <span className="text-emerald-400">"users"</span></div>
-              <div className="border-l border-rose-500/30 bg-rose-500/10 py-1 pl-6">
+              <div className="border-l-2 border-rose-500/50 bg-rose-500/10 py-2 pl-6 rounded-r">
                 <span className="text-rose-400 font-bold">DROP COLUMN</span> <span className="text-emerald-400">"email"</span>;
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right Side: Faded CI/CD Pipeline Panel */}
+        {/* Right Side: 3D CI/CD Pipeline Panel */}
         <div 
-          className="hidden xl:block absolute right-0 top-0 bottom-0 w-[450px] pointer-events-none opacity-40 select-none"
-          style={{ WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)', maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)' }}
+          className="hidden xl:block absolute right-[-40px] top-40 w-[420px] z-0 animate-float-delayed"
+          style={{ transform: 'perspective(1200px) rotateY(-12deg) rotateX(4deg) rotateZ(2deg)' }}
         >
-          <div className="h-full w-full bg-white border-l border-slate-200 p-8 overflow-hidden text-left shadow-2xl">
-            <h3 className="font-bold text-slate-900 mb-10 flex items-center gap-2 text-lg">
+          <div className="bg-white/90 backdrop-blur-xl border border-white p-6 rounded-2xl overflow-hidden text-left shadow-2xl shadow-purple-900/10">
+            <h3 className="font-bold text-slate-900 mb-8 flex items-center gap-2 text-lg">
               <Activity className="w-5 h-5 text-blue-600" /> Verto Pipeline
             </h3>
             
-            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:bg-slate-100">
+            <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:bg-slate-100">
               
-              <div className="relative flex items-center gap-6">
+              <div className="relative flex items-center gap-4">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
                   <Check className="w-5 h-5" />
                 </div>
-                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <div className="font-bold text-slate-900 mb-1">Environment Variables</div>
-                  <div className="text-slate-500 text-sm">All 24 secrets mapped and verified.</div>
+                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-white shadow-sm">
+                  <div className="font-bold text-slate-900 text-sm mb-0.5">Environment Variables</div>
+                  <div className="text-slate-500 text-xs">All secrets verified.</div>
                 </div>
               </div>
 
-              <div className="relative flex items-center gap-6">
+              <div className="relative flex items-center gap-4">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
                   <Check className="w-5 h-5" />
                 </div>
-                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <div className="font-bold text-slate-900 mb-1">Database Migrations</div>
-                  <div className="text-slate-500 text-sm">Safe. No column drops detected.</div>
+                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-white shadow-sm">
+                  <div className="font-bold text-slate-900 text-sm mb-0.5">Database Migrations</div>
+                  <div className="text-slate-500 text-xs">No column drops detected.</div>
                 </div>
               </div>
 
-              <div className="relative flex items-center gap-6">
+              <div className="relative flex items-center gap-4">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-rose-100 text-rose-600 border-2 border-white shadow-sm z-10 animate-pulse">
                   <XCircle className="w-5 h-5" />
                 </div>
-                <div className="flex-1 p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm">
-                  <div className="font-bold text-rose-900 mb-1">Performance Profiling</div>
-                  <div className="text-rose-600 text-sm font-medium">N+1 query found in users.ts</div>
+                <div className="flex-1 p-3 rounded-xl border border-rose-200 bg-rose-50 shadow-sm">
+                  <div className="font-bold text-rose-900 text-sm mb-0.5">Performance Profiling</div>
+                  <div className="text-rose-600 text-xs font-medium">N+1 query found in users.ts</div>
                 </div>
               </div>
 
-              <div className="relative flex items-center gap-6 opacity-50">
+              <div className="relative flex items-center gap-4 opacity-50">
                 <div className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-400 border-2 border-white shadow-sm z-10">
                   <Clock className="w-5 h-5" />
                 </div>
-                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-slate-50">
-                  <div className="font-bold text-slate-500 mb-1">Auto-Fix Generation</div>
-                  <div className="text-slate-400 text-sm">Waiting for profiling...</div>
+                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50">
+                  <div className="font-bold text-slate-500 text-sm mb-0.5">Auto-Fix Generation</div>
+                  <div className="text-slate-400 text-xs">Waiting for profiling...</div>
                 </div>
               </div>
 
