@@ -20,15 +20,7 @@ export function Sidebar() {
       {/* Logo */}
       <div className="px-5 py-5">
         <Link href="/" className="flex items-center gap-2.5 group w-fit">
-          <div className="w-8 h-8 bg-gray-900 rounded-lg flex items-center justify-center">
-            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-              <line x1="12" y1="22" x2="12" y2="15.5"></line>
-              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
-              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
-              <line x1="12" y1="2" x2="12" y2="8.5"></line>
-            </svg>
-          </div>
+          <img src="/logo.png" alt="Verto Logo" className="w-8 h-8" />
           <span className="text-base font-bold text-gray-900 tracking-tight">Verto</span>
         </Link>
       </div>

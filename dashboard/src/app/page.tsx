@@ -10,13 +10,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100">
         <nav className="flex items-center justify-between px-6 py-3.5 max-w-7xl mx-auto">
           <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-900">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-              <line x1="12" y1="22" x2="12" y2="15.5"></line>
-              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
-              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
-              <line x1="12" y1="2" x2="12" y2="8.5"></line>
-            </svg>
+            <img src="/logo.png" alt="Verto Logo" className="w-6 h-6" />
             <span className="text-lg font-bold tracking-tight text-gray-900">Verto</span>
           </Link>
 
@@ -230,13 +224,7 @@ export default function LandingPage() {
       <footer className="bg-white border-t border-gray-100 py-10">
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-gray-500">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-              <line x1="12" y1="22" x2="12" y2="15.5"></line>
-              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
-              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
-              <line x1="12" y1="2" x2="12" y2="8.5"></line>
-            </svg>
+            <img src="/logo.png" alt="Verto Logo" className="w-5 h-5 opacity-60 grayscale" />
             <span className="text-sm font-semibold text-gray-500">Verto</span>
           </div>
           <p className="text-sm text-gray-400">© 2026 Verto · The missing step between canary and production.</p>

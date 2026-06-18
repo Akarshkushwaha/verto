@@ -15,13 +15,7 @@ export default function SignUpPage() {
         {/* Logo */}
         <div className="relative z-10">
           <Link href="/" className="flex items-center gap-2.5 group w-fit">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-7 h-7 text-gray-900">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-              <line x1="12" y1="22" x2="12" y2="15.5"></line>
-              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
-              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
-              <line x1="12" y1="2" x2="12" y2="8.5"></line>
-            </svg>
+            <img src="/logo.png" alt="Verto Logo" className="w-7 h-7" />
             <span className="text-xl font-bold tracking-tight text-gray-900">Verto</span>
           </Link>
         </div>
@@ -65,13 +59,7 @@ export default function SignUpPage() {
         {/* Mobile logo only */}
         <div className="lg:hidden mb-8">
           <Link href="/" className="flex items-center gap-2">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6 text-gray-900">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
-              <line x1="12" y1="22" x2="12" y2="15.5"></line>
-              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
-              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
-              <line x1="12" y1="2" x2="12" y2="8.5"></line>
-            </svg>
+            <img src="/logo.png" alt="Verto Logo" className="w-6 h-6" />
             <span className="text-xl font-bold tracking-tight text-gray-900">Verto</span>
           </Link>
         </div>
