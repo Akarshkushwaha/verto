@@ -168,12 +168,15 @@ export default function SettingsPage() {
       if (res.ok) {
         const rule = await res.json();
         setRules(prev => [...prev, rule]);
+        alert(`Rule "${ruleTemplate.name}" added successfully!`);
       } else {
         const errData = await res.text();
         console.error("Failed to add rule:", errData);
+        alert(`Failed to add rule: ${errData}`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      alert(`Network error: ${err.message}`);
     }
   };
 
