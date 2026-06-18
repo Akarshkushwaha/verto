@@ -40,93 +40,48 @@ export default function LandingPage() {
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-32 pb-24 text-center min-h-[700px] flex flex-col justify-center">
         
-        {/* Left Side: 3D IDE Panel */}
-        <div 
-          className="hidden xl:block absolute left-[-40px] top-32 w-[480px] z-0 animate-float-slow"
-          style={{ transform: 'perspective(1200px) rotateY(12deg) rotateX(4deg) rotateZ(-2deg)' }}
-        >
-          <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 font-mono text-[12px] overflow-hidden text-left shadow-2xl shadow-blue-900/20">
-            <div className="flex gap-2 mb-6">
-              <div className="w-3 h-3 rounded-full bg-rose-500"></div>
-              <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-              <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
-            </div>
-            
-            <div className="space-y-3 text-slate-400">
-              <div><span className="text-purple-400">import</span> {'{'} <span className="text-blue-400">PrismaClient</span> {'}'} <span className="text-purple-400">from</span> <span className="text-emerald-400">'@prisma/client'</span>;</div>
-              <div className="mb-4"><span className="text-purple-400">const</span> prisma = <span className="text-purple-400">new</span> <span className="text-blue-400">PrismaClient</span>();</div>
-              
-              <div className="text-slate-500 italic mt-6">// Verto: N+1 Query Detected</div>
-              <div><span className="text-purple-400">const</span> users = <span className="text-purple-400">await</span> prisma.user.<span className="text-blue-400">findMany</span>();</div>
-              <div><span className="text-purple-400">for</span> (<span className="text-purple-400">const</span> user <span className="text-purple-400">of</span> users) {'{'}</div>
-              <div className="pl-6 border-l-2 border-rose-500/50 bg-rose-500/10 py-2 rounded-r">
-                <span className="text-purple-400">const</span> posts = <span className="text-purple-400">await</span> prisma.post.<span className="text-blue-400">findMany</span>({'{'}
-                <div className="pl-4">where: {'{'} authorId: user.id {'}'}</div>
-                {'}'});
-              </div>
-              <div>{'}'}</div>
+        {/* Background Grid Spotlight */}
+        <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)' }}></div>
 
-              <div className="text-slate-500 italic mt-6">// Verto: Destructive Migration</div>
-              <div><span className="text-purple-400">ALTER TABLE</span> <span className="text-emerald-400">"users"</span></div>
-              <div className="border-l-2 border-rose-500/50 bg-rose-500/10 py-2 pl-6 rounded-r">
-                <span className="text-rose-400 font-bold">DROP COLUMN</span> <span className="text-emerald-400">"email"</span>;
-              </div>
+        {/* Floating Badges Background */}
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden hidden md:block">
+          {/* Top Left */}
+          <div className="absolute left-[8%] lg:left-[12%] top-[25%] animate-float-slow opacity-90">
+            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
+              <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center text-rose-600"><XCircle className="w-4 h-4" /></div>
+              <div className="text-sm font-bold text-slate-700">Missing DB_URL</div>
             </div>
           </div>
-        </div>
+          
+          {/* Middle Left */}
+          <div className="absolute left-[3%] lg:left-[5%] top-[60%] animate-float-delayed opacity-80">
+            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
+              <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600"><Database className="w-4 h-4" /></div>
+              <div className="text-sm font-bold text-slate-700">Valid Migration</div>
+            </div>
+          </div>
 
-        {/* Right Side: 3D CI/CD Pipeline Panel */}
-        <div 
-          className="hidden xl:block absolute right-[-40px] top-40 w-[420px] z-0 animate-float-delayed"
-          style={{ transform: 'perspective(1200px) rotateY(-12deg) rotateX(4deg) rotateZ(2deg)' }}
-        >
-          <div className="bg-white/90 backdrop-blur-xl border border-white p-6 rounded-2xl overflow-hidden text-left shadow-2xl shadow-purple-900/10">
-            <h3 className="font-bold text-slate-900 mb-8 flex items-center gap-2 text-lg">
-              <Activity className="w-5 h-5 text-blue-600" /> Verto Pipeline
-            </h3>
-            
-            <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:bg-slate-100">
-              
-              <div className="relative flex items-center gap-4">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
-                  <Check className="w-5 h-5" />
-                </div>
-                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-white shadow-sm">
-                  <div className="font-bold text-slate-900 text-sm mb-0.5">Environment Variables</div>
-                  <div className="text-slate-500 text-xs">All secrets verified.</div>
-                </div>
-              </div>
-
-              <div className="relative flex items-center gap-4">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
-                  <Check className="w-5 h-5" />
-                </div>
-                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-white shadow-sm">
-                  <div className="font-bold text-slate-900 text-sm mb-0.5">Database Migrations</div>
-                  <div className="text-slate-500 text-xs">No column drops detected.</div>
-                </div>
-              </div>
-
-              <div className="relative flex items-center gap-4">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-rose-100 text-rose-600 border-2 border-white shadow-sm z-10 animate-pulse">
-                  <XCircle className="w-5 h-5" />
-                </div>
-                <div className="flex-1 p-3 rounded-xl border border-rose-200 bg-rose-50 shadow-sm">
-                  <div className="font-bold text-rose-900 text-sm mb-0.5">Performance Profiling</div>
-                  <div className="text-rose-600 text-xs font-medium">N+1 query found in users.ts</div>
-                </div>
-              </div>
-
-              <div className="relative flex items-center gap-4 opacity-50">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-400 border-2 border-white shadow-sm z-10">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div className="flex-1 p-3 rounded-xl border border-slate-100 bg-slate-50">
-                  <div className="font-bold text-slate-500 text-sm mb-0.5">Auto-Fix Generation</div>
-                  <div className="text-slate-400 text-xs">Waiting for profiling...</div>
-                </div>
-              </div>
-
+          {/* Bottom Left */}
+          <div className="absolute left-[15%] lg:left-[20%] top-[85%] animate-float-slow opacity-70">
+            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
+              <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><ShieldCheck className="w-4 h-4" /></div>
+              <div className="text-sm font-bold text-slate-700">Env Verified</div>
+            </div>
+          </div>
+          
+          {/* Top Right */}
+          <div className="absolute right-[5%] lg:right-[10%] top-[30%] animate-float-delayed opacity-90">
+            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
+              <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600"><Zap className="w-4 h-4" /></div>
+              <div className="text-sm font-bold text-slate-700">N+1 Prevented</div>
+            </div>
+          </div>
+          
+          {/* Middle Right */}
+          <div className="absolute right-[10%] lg:right-[15%] top-[65%] animate-float-slow opacity-80">
+            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
+              <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600"><CheckCircle className="w-4 h-4" /></div>
+              <div className="text-sm font-bold text-slate-700">Safe to merge</div>
             </div>
           </div>
         </div>
