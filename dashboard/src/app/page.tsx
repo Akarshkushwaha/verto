@@ -43,47 +43,75 @@ export default function LandingPage() {
         {/* Background Grid Spotlight */}
         <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)' }}></div>
 
-        {/* Floating Badges Background */}
+        {/* Animated Network SVG Background */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden hidden md:block">
-          {/* Top Left */}
-          <div className="absolute left-[8%] lg:left-[12%] top-[25%] animate-float-slow opacity-90">
-            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
-              <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center text-rose-600"><XCircle className="w-4 h-4" /></div>
-              <div className="text-sm font-bold text-slate-700">Missing DB_URL</div>
-            </div>
-          </div>
-          
-          {/* Middle Left */}
-          <div className="absolute left-[3%] lg:left-[5%] top-[60%] animate-float-delayed opacity-80">
-            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
-              <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600"><Database className="w-4 h-4" /></div>
-              <div className="text-sm font-bold text-slate-700">Valid Migration</div>
-            </div>
-          </div>
+          <svg className="absolute w-full h-full opacity-70" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+              
+              <linearGradient id="line-grad-left" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(99, 102, 241, 0.05)" />
+                <stop offset="100%" stopColor="rgba(168, 85, 247, 0.4)" />
+              </linearGradient>
 
-          {/* Bottom Left */}
-          <div className="absolute left-[15%] lg:left-[20%] top-[85%] animate-float-slow opacity-70">
-            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
-              <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><ShieldCheck className="w-4 h-4" /></div>
-              <div className="text-sm font-bold text-slate-700">Env Verified</div>
-            </div>
-          </div>
-          
-          {/* Top Right */}
-          <div className="absolute right-[5%] lg:right-[10%] top-[30%] animate-float-delayed opacity-90">
-            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
-              <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600"><Zap className="w-4 h-4" /></div>
-              <div className="text-sm font-bold text-slate-700">N+1 Prevented</div>
-            </div>
-          </div>
-          
-          {/* Middle Right */}
-          <div className="absolute right-[10%] lg:right-[15%] top-[65%] animate-float-slow opacity-80">
-            <div className="flex items-center gap-3 bg-white/70 backdrop-blur-md px-4 py-3 rounded-2xl border border-white shadow-xl shadow-blue-900/5 hover:scale-105 transition-transform duration-300">
-              <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600"><CheckCircle className="w-4 h-4" /></div>
-              <div className="text-sm font-bold text-slate-700">Safe to merge</div>
-            </div>
-          </div>
+              <linearGradient id="line-grad-right" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(168, 85, 247, 0.4)" />
+                <stop offset="100%" stopColor="rgba(236, 72, 153, 0.05)" />
+              </linearGradient>
+            </defs>
+
+            {/* --- Paths --- */}
+            {/* Left Side (Inbound to Verto) */}
+            <path id="path1" d="M-100,150 C250,150 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
+            <path id="path2" d="M-50,400 C200,400 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
+            <path id="path3" d="M-150,650 C250,650 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
+            <path id="path4" d="M-50,50 C300,50 500,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
+            <path id="path5" d="M-100,750 C300,750 500,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
+
+            {/* Right Side (Outbound from Verto to Production) */}
+            <path id="path6" d="M600,400 C750,400 950,200 1300,200" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
+            <path id="path7" d="M600,400 C750,400 950,450 1250,450" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
+            <path id="path8" d="M600,400 C750,400 950,650 1350,650" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
+            <path id="path9" d="M600,400 C700,400 900,50 1200,50" stroke="url(#line-grad-right)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
+            <path id="path10" d="M600,400 C700,400 900,750 1300,750" stroke="url(#line-grad-right)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
+
+            {/* --- Animated Pulses --- */}
+            {/* Left Side Pulses */}
+            <circle r="4" fill="#818CF8" filter="url(#glow)">
+              <animateMotion dur="4s" repeatCount="indefinite" path="M-100,150 C250,150 450,400 600,400" />
+            </circle>
+            <circle r="3" fill="#A78BFA" filter="url(#glow)">
+              <animateMotion dur="5.5s" repeatCount="indefinite" path="M-100,150 C250,150 450,400 600,400" begin="2s" />
+            </circle>
+
+            <circle r="5" fill="#60A5FA" filter="url(#glow)">
+              <animateMotion dur="3.5s" repeatCount="indefinite" path="M-50,400 C200,400 450,400 600,400" begin="1s" />
+            </circle>
+
+            <circle r="4" fill="#C084FC" filter="url(#glow)">
+              <animateMotion dur="4.5s" repeatCount="indefinite" path="M-150,650 C250,650 450,400 600,400" begin="0.5s" />
+            </circle>
+
+            {/* Right Side Pulses */}
+            <circle r="4" fill="#E879F9" filter="url(#glow)">
+              <animateMotion dur="4s" repeatCount="indefinite" path="M600,400 C750,400 950,200 1300,200" begin="0.2s" />
+            </circle>
+            
+            <circle r="5" fill="#F472B6" filter="url(#glow)">
+              <animateMotion dur="3s" repeatCount="indefinite" path="M600,400 C750,400 950,450 1250,450" begin="1.5s" />
+            </circle>
+
+            <circle r="3" fill="#FB7185" filter="url(#glow)">
+              <animateMotion dur="5s" repeatCount="indefinite" path="M600,400 C750,400 950,650 1350,650" begin="0.8s" />
+            </circle>
+
+            {/* --- Nodes (Glass Circles) --- */}
+            <circle cx="600" cy="400" r="16" fill="url(#line-grad-left)" filter="url(#glow)" className="animate-pulse" />
+            <circle cx="600" cy="400" r="8" fill="#fff" />
+          </svg>
         </div>
 
         <div className="max-w-5xl mx-auto px-6 relative z-10">
