@@ -4,6 +4,14 @@ import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2, X } from 'lu
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 
+const RECOMMENDED_RULES = [
+  { name: 'No AWS Access Keys', regex_pattern: 'AKIA[0-9A-Z]{16}', failure_level: 'danger', desc: 'Blocks leaked AWS credentials' },
+  { name: 'No Stripe Secret Keys', regex_pattern: 'sk_live_[0-9a-zA-Z]{24}', failure_level: 'danger', desc: 'Blocks leaked Stripe production keys' },
+  { name: 'No Debugger Statements', regex_pattern: '\\bdebugger\\s*;', failure_level: 'danger', desc: 'Prevents rogue breakpoints in production' },
+  { name: 'No Console Logs', regex_pattern: 'console\\.log', failure_level: 'caution', desc: 'Warns about leftover debug prints' },
+  { name: 'Flag FIXME Comments', regex_pattern: 'FIXME', failure_level: 'caution', desc: 'Warns about unresolved technical debt' },
+];
+
 export default function SettingsPage() {
   const { getToken } = useAuth();
   const [stats, setStats] = useState({ total_checks: 0 });
@@ -139,7 +147,28 @@ export default function SettingsPage() {
         setNewRule({ name: '', regex_pattern: '', failure_level: 'danger' });
         setIsAddingRule(false);
       }
-    } catch (err) {}
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleQuickAddRule = async (ruleTemplate: { name: string, regex_pattern: string, failure_level: string }) => {
+    try {
+      const token = await getToken();
+      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
+      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const res = await fetch(`${API_URL}/api/rules`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(ruleTemplate)
+      });
+      if (res.ok) {
+        const rule = await res.json();
+        setRules([...rules, rule]);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const handleDeleteRule = async (id: number) => {
@@ -448,9 +477,33 @@ export default function SettingsPage() {
             )}
 
             {rules.length === 0 && !isAddingRule ? (
-              <div className="text-center py-8 bg-gray-50 border border-gray-200 border-dashed rounded-lg">
-                <p className="text-sm text-gray-400">No custom rules configured yet.</p>
-                <p className="text-xs text-gray-400 mt-1">Click &quot;Add Rule&quot; above to get started.</p>
+              <div className="bg-gray-50 border border-gray-200 border-dashed rounded-lg p-6">
+                <div className="text-center mb-6">
+                  <p className="text-sm font-medium text-gray-900">No custom rules configured yet.</p>
+                  <p className="text-xs text-gray-500 mt-1">Get started instantly with a recommended template.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3">
+                  {RECOMMENDED_RULES.map((template, idx) => (
+                    <div key={idx} className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-300 transition-colors">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-sm font-semibold text-gray-900">{template.name}</span>
+                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${template.failure_level === 'danger' ? 'badge-danger' : 'badge-caution'}`}>
+                            {template.failure_level}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500">{template.desc}</p>
+                        <code className="text-[10px] bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded mt-1.5 inline-block font-mono">{template.regex_pattern}</code>
+                      </div>
+                      <button 
+                        onClick={() => handleQuickAddRule(template)} 
+                        className="text-xs font-medium bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors flex-shrink-0 sm:self-center"
+                      >
+                        Quick Add
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -472,6 +525,33 @@ export default function SettingsPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* How to add custom rules guide */}
+          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 shadow-sm p-6">
+            <h3 className="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-2">
+              <Code className="w-4 h-4 text-blue-600" />
+              How to write Custom Rules
+            </h3>
+            <div className="space-y-4 text-sm text-blue-800/80">
+              <p>
+                Verto uses <strong>Regular Expressions (Regex)</strong> to scan the <code className="bg-blue-100 px-1.5 py-0.5 rounded text-blue-900">newly added lines</code> of code in every Pull Request.
+              </p>
+              <div className="bg-white/60 rounded-lg p-4 border border-blue-100/50">
+                <h4 className="font-semibold text-blue-900 mb-2">Example: Block "TODO" comments</h4>
+                <p className="text-xs mb-2">If you want to prevent developers from merging code with unresolved <code className="bg-blue-100 px-1 py-0.5 rounded">TODO</code> comments, use:</p>
+                <code className="block bg-slate-900 text-blue-300 p-2.5 rounded-lg font-mono text-xs shadow-inner">
+                  TODO\b
+                </code>
+                <div className="text-xs mt-3 text-blue-700 space-y-1">
+                  <p><strong>Danger level:</strong> Blocks the PR from being merged.</p>
+                  <p><strong>Caution level:</strong> Shows a warning but allows the merge.</p>
+                </div>
+              </div>
+              <p className="text-xs">
+                Need help? Use <a href="https://regex101.com" target="_blank" rel="noreferrer" className="text-blue-600 font-semibold hover:underline">regex101.com</a> to test your patterns before adding them.
+              </p>
+            </div>
           </div>
         </div>
         
