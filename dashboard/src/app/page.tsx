@@ -38,116 +38,111 @@ export default function LandingPage() {
       </header>
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden pt-32 pb-24 text-center min-h-[700px] flex flex-col justify-center">
+      <section className="relative overflow-hidden pt-32 pb-24 min-h-[700px] flex items-center">
+        {/* Background Gradients/Grid */}
+        <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at right, black 20%, transparent 80%)', WebkitMaskImage: 'radial-gradient(ellipse at right, black 20%, transparent 80%)' }}></div>
         
-        {/* Background Grid Spotlight */}
-        <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)' }}></div>
-
-        {/* Animated Network SVG Background */}
-        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden hidden md:block">
-          <svg className="absolute w-full h-full opacity-70" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="8" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-              
-              <linearGradient id="line-grad-left" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(99, 102, 241, 0.05)" />
-                <stop offset="100%" stopColor="rgba(168, 85, 247, 0.4)" />
-              </linearGradient>
-
-              <linearGradient id="line-grad-right" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="rgba(168, 85, 247, 0.4)" />
-                <stop offset="100%" stopColor="rgba(236, 72, 153, 0.05)" />
-              </linearGradient>
-            </defs>
-
-            {/* --- Paths --- */}
-            {/* Left Side (Inbound to Verto) */}
-            <path id="path1" d="M-100,150 C250,150 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
-            <path id="path2" d="M-50,400 C200,400 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
-            <path id="path3" d="M-150,650 C250,650 450,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1.5" fill="none" />
-            <path id="path4" d="M-50,50 C300,50 500,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
-            <path id="path5" d="M-100,750 C300,750 500,400 600,400" stroke="url(#line-grad-left)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
-
-            {/* Right Side (Outbound from Verto to Production) */}
-            <path id="path6" d="M600,400 C750,400 950,200 1300,200" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
-            <path id="path7" d="M600,400 C750,400 950,450 1250,450" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
-            <path id="path8" d="M600,400 C750,400 950,650 1350,650" stroke="url(#line-grad-right)" strokeWidth="1.5" fill="none" />
-            <path id="path9" d="M600,400 C700,400 900,50 1200,50" stroke="url(#line-grad-right)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
-            <path id="path10" d="M600,400 C700,400 900,750 1300,750" stroke="url(#line-grad-right)" strokeWidth="1" fill="none" strokeDasharray="4 4" />
-
-            {/* --- Animated Pulses --- */}
-            {/* Left Side Pulses */}
-            <circle r="4" fill="#818CF8" filter="url(#glow)">
-              <animateMotion dur="4s" repeatCount="indefinite" path="M-100,150 C250,150 450,400 600,400" />
-            </circle>
-            <circle r="3" fill="#A78BFA" filter="url(#glow)">
-              <animateMotion dur="5.5s" repeatCount="indefinite" path="M-100,150 C250,150 450,400 600,400" begin="2s" />
-            </circle>
-
-            <circle r="5" fill="#60A5FA" filter="url(#glow)">
-              <animateMotion dur="3.5s" repeatCount="indefinite" path="M-50,400 C200,400 450,400 600,400" begin="1s" />
-            </circle>
-
-            <circle r="4" fill="#C084FC" filter="url(#glow)">
-              <animateMotion dur="4.5s" repeatCount="indefinite" path="M-150,650 C250,650 450,400 600,400" begin="0.5s" />
-            </circle>
-
-            {/* Right Side Pulses */}
-            <circle r="4" fill="#E879F9" filter="url(#glow)">
-              <animateMotion dur="4s" repeatCount="indefinite" path="M600,400 C750,400 950,200 1300,200" begin="0.2s" />
-            </circle>
+        <div className="max-w-7xl mx-auto px-6 relative z-10 w-full">
+          <div className="flex flex-col lg:flex-row items-center gap-16">
             
-            <circle r="5" fill="#F472B6" filter="url(#glow)">
-              <animateMotion dur="3s" repeatCount="indefinite" path="M600,400 C750,400 950,450 1250,450" begin="1.5s" />
-            </circle>
+            {/* Left Column: Text */}
+            <div className="flex-1 text-left">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-blue-700 text-xs font-bold mb-8 border border-white shadow-sm uppercase tracking-widest">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+                </span>
+                The Safety Net for Modern Teams
+              </div>
 
-            <circle r="3" fill="#FB7185" filter="url(#glow)">
-              <animateMotion dur="5s" repeatCount="indefinite" path="M600,400 C750,400 950,650 1350,650" begin="0.8s" />
-            </circle>
+              <h1 className="text-6xl md:text-7xl font-extrabold text-gray-900 tracking-tighter leading-[1.05] mb-8 drop-shadow-sm">
+                Deploy with <br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">zero hesitation.</span>
+              </h1>
 
-            {/* --- Nodes (Glass Circles) --- */}
-            <circle cx="600" cy="400" r="16" fill="url(#line-grad-left)" filter="url(#glow)" className="animate-pulse" />
-            <circle cx="600" cy="400" r="8" fill="#fff" />
-          </svg>
-        </div>
+              <p className="text-xl md:text-2xl text-gray-600 mb-10 leading-relaxed font-medium max-w-xl">
+                Verto catches broken environment variables, destructive database migrations, and hidden N+1 queries automatically on every pull request.
+              </p>
 
-        <div className="max-w-5xl mx-auto px-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-blue-700 text-xs font-bold mb-10 border border-white shadow-sm uppercase tracking-widest">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
-            </span>
-            The Safety Net for Modern Teams
-          </div>
-
-          <h1 className="text-6xl md:text-[84px] font-extrabold text-gray-900 tracking-tighter leading-[1.05] mb-8 drop-shadow-sm">
-            Deploy with <br /> <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">zero hesitation.</span>
-          </h1>
-
-          <p className="text-2xl text-gray-600 max-w-3xl mx-auto mb-14 leading-relaxed font-medium">
-            Verto catches broken environment variables, destructive database migrations, and hidden N+1 queries automatically on every pull request.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-            <Link href="/setup" className="btn-primary px-10 py-4 text-lg inline-flex items-center gap-2">
-              <GithubIcon className="w-5 h-5" /> Install on GitHub
-            </Link>
-            <a href="#how-it-works" className="px-10 py-4 text-lg font-semibold text-gray-700 bg-white/50 backdrop-blur-md border border-white rounded-full hover:bg-white/80 hover:shadow-md transition-all">
-              See how it works
-            </a>
-          </div>
-          
-          <div className="mt-20 pt-10 border-t border-gray-200/50">
-            <p className="text-sm font-semibold text-gray-500 uppercase tracking-widest mb-6">Trusted by innovative engineering teams</p>
-            <div className="flex items-center justify-center gap-10 opacity-60 grayscale">
-              <span className="text-xl font-bold font-serif">N Notion</span>
-              <span className="text-xl font-bold">▲ Vercel</span>
-              <span className="text-xl font-bold">Figma</span>
-              <span className="text-xl font-bold italic">Linear</span>
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                <Link href="/setup" className="btn-primary px-8 py-4 text-lg inline-flex items-center gap-2 w-full sm:w-auto justify-center">
+                  <GithubIcon className="w-5 h-5" /> Install on GitHub
+                </Link>
+                <a href="#how-it-works" className="px-8 py-4 text-lg font-semibold text-gray-700 bg-white/50 backdrop-blur-md border border-white rounded-full hover:bg-white/80 hover:shadow-md transition-all w-full sm:w-auto justify-center text-center">
+                  See how it works
+                </a>
+              </div>
+              
+              <div className="mt-16 pt-8 border-t border-gray-200/50 max-w-md hidden md:block">
+                <p className="text-sm font-semibold text-gray-500 uppercase tracking-widest mb-4">Trusted by innovative teams</p>
+                <div className="flex items-center gap-8 opacity-60 grayscale">
+                  <span className="text-lg font-bold font-serif">N Notion</span>
+                  <span className="text-lg font-bold">▲ Vercel</span>
+                  <span className="text-lg font-bold italic">Linear</span>
+                </div>
+              </div>
             </div>
+
+            {/* Right Column: Interactive UI Mockup */}
+            <div className="flex-1 relative w-full lg:w-[120%] lg:-mr-32" style={{ perspective: '2000px' }}>
+              <div className="relative z-10 bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl shadow-2xl shadow-purple-900/10 overflow-hidden transform rotate-y-[-8deg] rotate-x-[4deg] transition-transform duration-700 hover:rotate-y-0 hover:rotate-x-0" style={{ transformStyle: 'preserve-3d' }}>
+                {/* Safari style window header */}
+                <div className="bg-slate-50/80 border-b border-slate-200/60 px-4 py-3 flex items-center gap-2">
+                  <div className="flex gap-1.5">
+                    <div className="w-3 h-3 rounded-full bg-rose-400"></div>
+                    <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                    <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+                  </div>
+                  <div className="mx-auto bg-white border border-slate-200 rounded-md text-xs text-slate-400 px-24 py-1 font-mono shadow-sm">
+                    github.com/verto/analysis
+                  </div>
+                </div>
+                
+                <div className="p-8">
+                  <h3 className="font-bold text-slate-900 mb-8 flex items-center gap-2 text-xl">
+                    <Activity className="w-6 h-6 text-blue-600" /> Pull Request #402 Analysis
+                  </h3>
+                  
+                  <div className="space-y-6 relative before:absolute before:inset-0 before:ml-6 before:h-full before:w-0.5 before:bg-slate-100">
+                    <div className="relative flex items-center gap-6">
+                      <div className="flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 border-4 border-white shadow-sm z-10">
+                        <Check className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 p-4 rounded-xl border border-slate-100 bg-white shadow-sm">
+                        <div className="font-bold text-slate-900 text-base mb-1">Environment Variables</div>
+                        <div className="text-slate-500 text-sm">All secrets mapped and verified.</div>
+                      </div>
+                    </div>
+
+                    <div className="relative flex items-center gap-6">
+                      <div className="flex items-center justify-center w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 border-4 border-white shadow-sm z-10">
+                        <Check className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 p-4 rounded-xl border border-slate-100 bg-white shadow-sm">
+                        <div className="font-bold text-slate-900 text-base mb-1">Database Migrations</div>
+                        <div className="text-slate-500 text-sm">Safe. No column drops detected.</div>
+                      </div>
+                    </div>
+
+                    <div className="relative flex items-center gap-6 group cursor-pointer">
+                      <div className="flex items-center justify-center w-12 h-12 rounded-full bg-rose-100 text-rose-600 border-4 border-white shadow-sm z-10 group-hover:scale-110 transition-transform">
+                        <XCircle className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm group-hover:shadow-md transition-shadow">
+                        <div className="font-bold text-rose-900 text-base mb-1 flex justify-between items-center">
+                          Performance Profiling
+                          <span className="text-[10px] bg-rose-200 text-rose-800 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold">Critical</span>
+                        </div>
+                        <div className="text-rose-600 text-sm font-medium">N+1 query found in users.ts. Click to view auto-fix.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Decorative background glows for the right column */}
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-blue-400/20 to-purple-400/20 blur-3xl -z-10 rounded-full"></div>
+            </div>
+
           </div>
         </div>
       </section>
