@@ -32,7 +32,8 @@ export default function SettingsPage() {
     slack_webhook_url: null as string | null,
     discord_webhook_url: null as string | null,
     vercel_access_token: null as string | null,
-    vercel_project_id: null as string | null
+    vercel_project_id: null as string | null,
+    has_installation: false as boolean
   });
   
   const [activeModal, setActiveModal] = useState<'slack' | 'discord' | 'vercel' | null>(null);
