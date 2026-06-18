@@ -38,47 +38,95 @@ export default function LandingPage() {
       </header>
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden pt-32 pb-24 text-center">
-        {/* Floating Element Left */}
-        <div className="hidden lg:block absolute left-4 xl:left-12 top-40 animate-float-slow z-0 w-[320px]">
-          <div className="rounded-2xl shadow-2xl border border-gray-800 bg-gray-950 text-left transform -rotate-6 hover:rotate-0 transition-transform duration-500 overflow-hidden group">
-            <div className="h-8 bg-gray-900 border-b border-gray-800 flex items-center px-4 gap-2">
-              <div className="w-2.5 h-2.5 rounded-full bg-rose-500"></div>
-              <div className="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+      <section className="relative overflow-hidden pt-32 pb-24 text-center min-h-[700px] flex flex-col justify-center">
+        
+        {/* Left Side: Faded IDE Panel */}
+        <div 
+          className="hidden xl:block absolute left-0 top-0 bottom-0 w-[450px] pointer-events-none opacity-40 select-none"
+          style={{ WebkitMaskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)', maskImage: 'linear-gradient(to right, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)' }}
+        >
+          <div className="h-full w-full bg-slate-900 border-r border-slate-800 p-8 font-mono text-[13px] overflow-hidden text-left shadow-2xl">
+            <div className="flex gap-2 mb-8">
+              <div className="w-3 h-3 rounded-full bg-rose-500"></div>
+              <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+              <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
             </div>
-            <div className="p-5 font-mono text-[11px] text-gray-300 leading-relaxed relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-3xl rounded-full pointer-events-none"></div>
-              <div className="flex items-center gap-2 mb-2">
-                <Terminal className="w-4 h-4 text-rose-400" />
-                <span className="text-gray-400">~/verto/checks</span>
+            
+            <div className="space-y-4 text-slate-400">
+              <div className="animate-pulse"><span className="text-purple-400">import</span> {'{'} <span className="text-blue-400">PrismaClient</span> {'}'} <span className="text-purple-400">from</span> <span className="text-emerald-400">'@prisma/client'</span>;</div>
+              <div className="mb-6"><span className="text-purple-400">const</span> prisma = <span className="text-purple-400">new</span> <span className="text-blue-400">PrismaClient</span>();</div>
+              
+              <div className="text-slate-500 italic mt-8">// Verto: N+1 Query Detected</div>
+              <div><span className="text-purple-400">const</span> users = <span className="text-purple-400">await</span> prisma.user.<span className="text-blue-400">findMany</span>();</div>
+              <div><span className="text-purple-400">for</span> (<span className="text-purple-400">const</span> user <span className="text-purple-400">of</span> users) {'{'}</div>
+              <div className="pl-6 border-l border-rose-500/30 bg-rose-500/10 py-1">
+                <span className="text-purple-400">const</span> posts = <span className="text-purple-400">await</span> prisma.post.<span className="text-blue-400">findMany</span>({'{'}
+                <div className="pl-4">where: {'{'} authorId: user.id {'}'}</div>
+                {'}'});
               </div>
-              <div><span className="text-blue-400">❯</span> verto analyze --target=production</div>
-              <div className="mt-2 text-rose-400">✖ Error: Missing DB_URL in .env</div>
-              <div className="mt-1 text-gray-500">  Line 42 in src/config.ts</div>
-              <div className="mt-3 text-emerald-400 font-bold bg-emerald-400/10 inline-block px-2 py-1 rounded border border-emerald-400/20">Deployment Blocked</div>
+              <div>{'}'}</div>
+
+              <div className="text-slate-500 italic mt-8">// Verto: Destructive Migration</div>
+              <div><span className="text-purple-400">ALTER TABLE</span> <span className="text-emerald-400">"users"</span></div>
+              <div className="border-l border-rose-500/30 bg-rose-500/10 py-1 pl-6">
+                <span className="text-rose-400 font-bold">DROP COLUMN</span> <span className="text-emerald-400">"email"</span>;
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Floating Element Right */}
-        <div className="hidden lg:block absolute right-4 xl:right-12 top-56 animate-float-delayed z-0 w-[300px]">
-          <div className="rounded-2xl shadow-2xl border border-gray-100 bg-white/90 text-left transform rotate-6 hover:rotate-0 transition-transform duration-500 backdrop-blur-xl p-5 relative overflow-hidden">
-            <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 blur-3xl rounded-full pointer-events-none"></div>
-            <div className="flex items-start gap-4 relative z-10">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 border border-emerald-200">
-                <CheckCircle className="w-5 h-5 text-emerald-600" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-gray-900 mb-1">Verto PR Review</h4>
-                <p className="text-xs text-gray-600 leading-relaxed mb-3">
-                  <span className="font-bold text-gray-900">All checks passed.</span> No destructive database operations detected.
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 uppercase tracking-wider">Safe to merge</span>
-                  <span className="text-[10px] text-gray-400 font-medium">Just now</span>
+        {/* Right Side: Faded CI/CD Pipeline Panel */}
+        <div 
+          className="hidden xl:block absolute right-0 top-0 bottom-0 w-[450px] pointer-events-none opacity-40 select-none"
+          style={{ WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)', maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 100%)' }}
+        >
+          <div className="h-full w-full bg-white border-l border-slate-200 p-8 overflow-hidden text-left shadow-2xl">
+            <h3 className="font-bold text-slate-900 mb-10 flex items-center gap-2 text-lg">
+              <Activity className="w-5 h-5 text-blue-600" /> Verto Pipeline
+            </h3>
+            
+            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:bg-slate-100">
+              
+              <div className="relative flex items-center gap-6">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
+                  <Check className="w-5 h-5" />
+                </div>
+                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="font-bold text-slate-900 mb-1">Environment Variables</div>
+                  <div className="text-slate-500 text-sm">All 24 secrets mapped and verified.</div>
                 </div>
               </div>
+
+              <div className="relative flex items-center gap-6">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 border-2 border-white shadow-sm z-10">
+                  <Check className="w-5 h-5" />
+                </div>
+                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <div className="font-bold text-slate-900 mb-1">Database Migrations</div>
+                  <div className="text-slate-500 text-sm">Safe. No column drops detected.</div>
+                </div>
+              </div>
+
+              <div className="relative flex items-center gap-6">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-rose-100 text-rose-600 border-2 border-white shadow-sm z-10 animate-pulse">
+                  <XCircle className="w-5 h-5" />
+                </div>
+                <div className="flex-1 p-4 rounded-xl border border-rose-200 bg-rose-50 shadow-sm">
+                  <div className="font-bold text-rose-900 mb-1">Performance Profiling</div>
+                  <div className="text-rose-600 text-sm font-medium">N+1 query found in users.ts</div>
+                </div>
+              </div>
+
+              <div className="relative flex items-center gap-6 opacity-50">
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-400 border-2 border-white shadow-sm z-10">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div className="flex-1 p-4 rounded-xl border border-slate-200 bg-slate-50">
+                  <div className="font-bold text-slate-500 mb-1">Auto-Fix Generation</div>
+                  <div className="text-slate-400 text-sm">Waiting for profiling...</div>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
