@@ -34,7 +34,12 @@ This file serves as a living document to track the architecture, tech stack, and
 3. **Agentic Auto-Fixes:** When an issue is detected, Verto queries Groq to generate the exact code fix and posts it directly to the GitHub PR as a clickable "Commit suggestion".
 4. **Automated PR Summaries:** Posts a comprehensive comment on the PR containing an AI-generated summary, a confidence score out of 100, and a breakdown of all passed/failed checks.
 5. **Full-Stack Dashboard:** A secure Next.js dashboard where authenticated users can view the history and details of all past PR checks stored in the Postgres database.
-6. **GitHub Marketplace Submission:** Successfully completed the entire GitHub Marketplace publishing checklist. Currently pending manual review by GitHub.
+6. **Security & Compliance Hardened:**
+   - Implemented strict rate limiting (`slowapi`) on all API endpoints.
+   - Removed development auth bypasses and securely rotated all compromised secrets out of Git history.
+   - Honest, simplified legal pages (Privacy Policy & Terms of Service) that accurately reflect the app's scope without hallucinated enterprise compliance clauses.
+   - Simplified landing page pricing aligned perfectly with the "Community Free Tier" on GitHub Marketplace.
+7. **GitHub Marketplace Submission:** Successfully completed the entire GitHub Marketplace publishing checklist and resolved all pre-review compliance red flags. Currently pending manual review by GitHub.
 
 ## 📝 Next Steps / Upcoming
 *(Add future goals or pending features here)*
