@@ -83,7 +83,7 @@ export default function LandingPage() {
             </div>
 
             {/* Right Column: Interactive UI Mockup */}
-            <div className="flex-1 relative w-full lg:w-[120%] lg:-mr-32" style={{ perspective: '2000px' }}>
+            <div className="flex-1 relative w-full" style={{ perspective: '2000px' }}>
               <div className="relative z-10 bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl shadow-2xl shadow-purple-900/10 overflow-hidden transform rotate-y-[-8deg] rotate-x-[4deg] transition-transform duration-700 hover:rotate-y-0 hover:rotate-x-0" style={{ transformStyle: 'preserve-3d' }}>
                 {/* Safari style window header */}
                 <div className="bg-slate-50/80 border-b border-slate-200/60 px-4 py-3 flex items-center gap-2">
