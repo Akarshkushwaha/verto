@@ -108,15 +108,17 @@ export default function LandingPage() {
       <section id="features" className="py-32 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16 relative z-10">
-            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">The Heuristic Engine</h2>
+            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">Complete Deployment Confidence</h2>
             <p className="text-gray-500 text-xl max-w-2xl mx-auto">Verto statically analyzes your codebase to find critical infrastructure and configuration flaws before they crash production.</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
             {[
-              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Scans your codebase to find referenced environment variables, then verifies they exist in your .env.example file to prevent deployment crashes.' },
-              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops, missing indexes, or table renames, and flags them for DBA review.' },
-              { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that could silently degrade your application performance at scale.' },
+              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Scans your codebase to find referenced environment variables, then verifies they exist in your .env.example file.' },
+              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes and flags them for DBA review.' },
+              { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that could silently degrade performance.' },
+              { icon: Sparkles, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Agentic Auto-Fixes', desc: 'When Verto finds a problem, our AI engine generates the exact code fix as a clickable suggestion.' },
+              { icon: GitPullRequest, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Automated PR Summaries', desc: 'Provides a comprehensive summary and confidence score for every pull request.' },
             ].map((f, i) => (
               <div key={f.title} className={`glass-card p-10 flex flex-col items-start bg-white/40 ${i === 0 ? 'lg:col-span-2 lg:flex-row lg:items-center lg:gap-10' : ''}`}>
                 <div className={`w-16 h-16 ${f.bg} rounded-2xl flex items-center justify-center mb-6 shadow-sm flex-shrink-0 lg:mb-0`}>
@@ -138,11 +140,11 @@ export default function LandingPage() {
           <div className="flex flex-col lg:flex-row items-center gap-16">
             <div className="lg:w-1/2">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-6 border border-purple-200 shadow-sm uppercase tracking-widest">
-                <Sparkles className="w-4 h-4" /> Powered by LLaMA 3.1
+                <Sparkles className="w-4 h-4" /> Powered by State-of-the-Art AI
               </div>
               <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">Agentic Auto-Fixes</h2>
               <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Verto doesn't just point out problems. When it finds an issue, our LLaMA-powered AI engine analyzes the diff and generates the exact code fix.
+                Verto doesn't just point out problems. When it finds an issue, our advanced AI engine analyzes the diff and generates the exact code fix.
               </p>
               <ul className="space-y-4 mb-10">
                 <li className="flex items-start gap-4 text-lg text-gray-700 font-medium">
@@ -188,25 +190,25 @@ export default function LandingPage() {
           </p>
           <div className="glass-card p-4 mx-auto max-w-5xl">
             {/* Abstract dashboard graphic */}
-            <div className="rounded-xl overflow-hidden bg-white/50 border border-white/80 shadow-inner flex flex-col">
-              <div className="h-12 bg-white/80 border-b border-gray-100 flex items-center px-6 gap-3">
-                <div className="w-3 h-3 rounded-full bg-red-400"></div>
-                <div className="w-3 h-3 rounded-full bg-amber-400"></div>
-                <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+            <div className="rounded-xl overflow-hidden bg-gray-900 shadow-2xl border border-gray-800 flex flex-col">
+              <div className="h-12 bg-gray-950 border-b border-gray-800 flex items-center px-6 gap-3">
+                <div className="w-3 h-3 rounded-full bg-rose-500"></div>
+                <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
               </div>
               <div className="p-8 grid grid-cols-3 gap-6">
                 <div className="col-span-3 lg:col-span-1 space-y-4">
-                  <div className="h-24 bg-blue-50/50 rounded-xl border border-blue-100/50"></div>
-                  <div className="h-24 bg-emerald-50/50 rounded-xl border border-emerald-100/50"></div>
-                  <div className="h-24 bg-purple-50/50 rounded-xl border border-purple-100/50"></div>
+                  <div className="h-24 bg-blue-900/40 rounded-xl border border-blue-800/50"></div>
+                  <div className="h-24 bg-emerald-900/40 rounded-xl border border-emerald-800/50"></div>
+                  <div className="h-24 bg-purple-900/40 rounded-xl border border-purple-800/50"></div>
                 </div>
-                <div className="col-span-3 lg:col-span-2 bg-gray-50/50 rounded-xl border border-gray-100/50 p-6">
-                  <div className="h-8 bg-gray-200/50 rounded-lg w-1/3 mb-6"></div>
+                <div className="col-span-3 lg:col-span-2 bg-gray-800/50 rounded-xl border border-gray-700 p-6">
+                  <div className="h-8 bg-gray-700 rounded-lg w-1/3 mb-6"></div>
                   <div className="space-y-3">
-                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
-                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
-                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
-                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
+                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
+                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
+                    <div className="h-12 bg-gray-800 rounded-lg border border-gray-700 shadow-sm"></div>
                   </div>
                 </div>
               </div>
