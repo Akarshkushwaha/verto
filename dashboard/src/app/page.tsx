@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck, Zap, Database, GitPullRequest, CheckCircle, AlertTriangle, XCircle, Check } from 'lucide-react';
+import { ShieldCheck, Zap, Database, GitPullRequest, CheckCircle, AlertTriangle, XCircle, Check, Sparkles, LayoutDashboard, Terminal } from 'lucide-react';
 import { NavbarActions } from '@/components/NavbarActions';
 
 export default function LandingPage() {
@@ -24,6 +24,7 @@ export default function LandingPage() {
           <div className="hidden md:flex items-center gap-10">
             <Link href="/setup" className="text-sm font-semibold text-gray-600 hover:text-blue-600 transition-colors">Setup</Link>
             <a href="#features" className="text-sm font-semibold text-gray-600 hover:text-blue-600 transition-colors">Features</a>
+            <a href="#ai" className="text-sm font-semibold text-gray-600 hover:text-blue-600 transition-colors">AI Engine</a>
             <a href="#pricing" className="text-sm font-semibold text-gray-600 hover:text-blue-600 transition-colors">Pricing</a>
           </div>
 
@@ -61,7 +62,7 @@ export default function LandingPage() {
           </div>
           
           <div className="mt-20 pt-10 border-t border-gray-200/50">
-            <p className="text-sm font-semibold text-gray-500 uppercase tracking-widest mb-6">Trusted by innovative teams</p>
+            <p className="text-sm font-semibold text-gray-500 uppercase tracking-widest mb-6">Built for innovative teams</p>
             <div className="flex items-center justify-center gap-10 opacity-60 grayscale">
               <span className="text-xl font-bold font-serif">N Notion</span>
               <span className="text-xl font-bold">▲ Vercel</span>
@@ -72,33 +73,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Features ── */}
-      <section id="features" className="py-32 scroll-mt-16">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-16 relative z-10">
-            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">Every check you need, automated.</h2>
-            <p className="text-gray-500 text-lg max-w-xl mx-auto">Plug in once. Verto runs before every merge — so your team ships with confidence.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 relative z-10">
-            {[
-              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Scans your codebase and .env.example to catch missing or leaked secrets before they hit production.' },
-              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes — column drops, missing indexes, table renames — and flags them for review.' },
-              { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Performance Checks', desc: 'Catches N+1 query patterns and large bundle size increases that could silently degrade your app.' },
-            ].map((f) => (
-              <div key={f.title} className="glass-card p-10 flex flex-col items-start bg-white/40">
-                <div className={`w-14 h-14 ${f.bg} rounded-2xl flex items-center justify-center mb-6 shadow-sm`}>
-                  <f.icon className={`w-7 h-7 ${f.color}`} />
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-4">{f.title}</h3>
-                <p className="text-gray-600 leading-relaxed text-lg">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── Mock PR Check UI ── */}
-      <section className="py-24">
+      <section className="pb-24">
         <div className="max-w-4xl mx-auto px-6">
           <div className="glass-card overflow-hidden">
             <div className="flex items-center gap-4 px-8 py-6 border-b border-white/50 bg-white/40">
@@ -128,30 +104,119 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Setup / How It Works ── */}
-      <section id="setup" className="py-32 scroll-mt-16">
-        <div className="max-w-5xl mx-auto px-6 text-center">
-          <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">Set up in 2 minutes</h2>
-          <p className="text-xl text-gray-600 mb-20 max-w-2xl mx-auto font-medium">Zero config. Install the GitHub App and Verto automatically reviews every pull request.</p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+      {/* ── Features: The Heuristic Engine ── */}
+      <section id="features" className="py-32 scroll-mt-16">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-16 relative z-10">
+            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">The Heuristic Engine</h2>
+            <p className="text-gray-500 text-xl max-w-2xl mx-auto">Verto statically analyzes your codebase to find critical infrastructure and configuration flaws before they crash production.</p>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 relative z-10">
             {[
-              { step: '01', title: 'Install the GitHub App', desc: 'Connect Verto to your repository in two clicks — no YAML, no CI changes needed.' },
-              { step: '02', title: 'Open a Pull Request', desc: "Every PR triggers Verto's AI engine, which runs all checks in parallel against your code." },
-              { step: '03', title: 'Review & Ship', desc: 'Verto posts a structured summary directly on the PR. Safe to merge or needs fixes — instantly clear.' },
-            ].map((step) => (
-              <div key={step.step} className="glass-card p-10 relative overflow-hidden">
-                <div className="absolute -right-4 -top-4 text-9xl font-black text-gray-900/5 select-none">{step.step}</div>
-                <h3 className="text-2xl font-bold text-gray-900 mb-4 relative z-10">{step.title}</h3>
-                <p className="text-gray-600 text-lg leading-relaxed relative z-10">{step.desc}</p>
+              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Scans your codebase to find referenced environment variables, then verifies they exist in your .env.example file to prevent deployment crashes.' },
+              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops, missing indexes, or table renames, and flags them for DBA review.' },
+              { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that could silently degrade your application performance at scale.' },
+            ].map((f, i) => (
+              <div key={f.title} className={`glass-card p-10 flex flex-col items-start bg-white/40 ${i === 0 ? 'lg:col-span-2 lg:flex-row lg:items-center lg:gap-10' : ''}`}>
+                <div className={`w-16 h-16 ${f.bg} rounded-2xl flex items-center justify-center mb-6 shadow-sm flex-shrink-0 lg:mb-0`}>
+                  <f.icon className={`w-8 h-8 ${f.color}`} />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900 mb-3">{f.title}</h3>
+                  <p className="text-gray-600 leading-relaxed text-lg">{f.desc}</p>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
+      {/* ── Features: AI Magic ── */}
+      <section id="ai" className="py-32 scroll-mt-16 bg-white/30 border-y border-white/50 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex flex-col lg:flex-row items-center gap-16">
+            <div className="lg:w-1/2">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-6 border border-purple-200 shadow-sm uppercase tracking-widest">
+                <Sparkles className="w-4 h-4" /> Powered by LLaMA 3.1
+              </div>
+              <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">Agentic Auto-Fixes</h2>
+              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
+                Verto doesn't just point out problems. When it finds an issue, our LLaMA-powered AI engine analyzes the diff and generates the exact code fix.
+              </p>
+              <ul className="space-y-4 mb-10">
+                <li className="flex items-start gap-4 text-lg text-gray-700 font-medium">
+                  <Check className="w-6 h-6 text-emerald-500 flex-shrink-0" /> Generates clickable "Commit suggestions" in GitHub.
+                </li>
+                <li className="flex items-start gap-4 text-lg text-gray-700 font-medium">
+                  <Check className="w-6 h-6 text-emerald-500 flex-shrink-0" /> Provides a comprehensive PR summary with a Confidence Score.
+                </li>
+              </ul>
+              <Link href="/setup" className="btn-primary px-8 py-4 text-lg inline-flex items-center gap-2">
+                Install on GitHub <GitPullRequest className="w-5 h-5" />
+              </Link>
+            </div>
+            <div className="lg:w-1/2 w-full">
+              <div className="glass-card p-6 overflow-hidden">
+                <div className="flex items-center gap-3 border-b border-gray-100 pb-4 mb-4">
+                  <Terminal className="w-5 h-5 text-gray-400" />
+                  <span className="text-sm font-mono text-gray-500">github_bot.py</span>
+                </div>
+                <div className="bg-gray-900 rounded-xl p-6 text-sm font-mono leading-relaxed overflow-x-auto shadow-inner border border-gray-800">
+                  <span className="text-purple-400">await</span> <span className="text-blue-400">pr</span>.<span className="text-yellow-200">create_review_comment</span>(<br/>
+                  &nbsp;&nbsp;<span className="text-orange-300">body</span>=<span className="text-green-300">"```suggestion\n"</span> + <span className="text-blue-200">autofix_code</span> + <span className="text-green-300">"\n```"</span>,<br/>
+                  &nbsp;&nbsp;<span className="text-orange-300">commit_id</span>=<span className="text-blue-200">latest_commit</span>,<br/>
+                  &nbsp;&nbsp;<span className="text-orange-300">path</span>=<span className="text-blue-200">file.filename</span>,<br/>
+                  &nbsp;&nbsp;<span className="text-orange-300">line</span>=<span className="text-blue-200">error_line</span><br/>
+                  )
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Features: Dashboard ── */}
+      <section className="py-32">
+        <div className="max-w-7xl mx-auto px-6 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 mb-8 border border-blue-100 shadow-sm">
+            <LayoutDashboard className="w-8 h-8" />
+          </div>
+          <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">Full-Stack Analytics Dashboard</h2>
+          <p className="text-xl text-gray-600 mb-16 max-w-3xl mx-auto font-medium">
+            View the history, metrics, and details of every PR check across your entire organization in one secure, beautiful Next.js dashboard.
+          </p>
+          <div className="glass-card p-4 mx-auto max-w-5xl">
+            {/* Abstract dashboard graphic */}
+            <div className="rounded-xl overflow-hidden bg-white/50 border border-white/80 shadow-inner flex flex-col">
+              <div className="h-12 bg-white/80 border-b border-gray-100 flex items-center px-6 gap-3">
+                <div className="w-3 h-3 rounded-full bg-red-400"></div>
+                <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+              </div>
+              <div className="p-8 grid grid-cols-3 gap-6">
+                <div className="col-span-3 lg:col-span-1 space-y-4">
+                  <div className="h-24 bg-blue-50/50 rounded-xl border border-blue-100/50"></div>
+                  <div className="h-24 bg-emerald-50/50 rounded-xl border border-emerald-100/50"></div>
+                  <div className="h-24 bg-purple-50/50 rounded-xl border border-purple-100/50"></div>
+                </div>
+                <div className="col-span-3 lg:col-span-2 bg-gray-50/50 rounded-xl border border-gray-100/50 p-6">
+                  <div className="h-8 bg-gray-200/50 rounded-lg w-1/3 mb-6"></div>
+                  <div className="space-y-3">
+                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                    <div className="h-12 bg-white rounded-lg border border-gray-100 shadow-sm"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Pricing ── */}
-      <section id="pricing" className="py-32 scroll-mt-16">
+      <section id="pricing" className="py-32 scroll-mt-16 bg-white/30 border-t border-white/50">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">Simple, transparent pricing</h2>
           <p className="text-xl text-gray-600 mb-16 max-w-2xl mx-auto font-medium">Verto is currently entirely free for open source and early adopters.</p>
@@ -194,6 +259,7 @@ export default function LandingPage() {
           <p className="text-sm font-medium text-gray-400">© 2026 Verto · Built for modern development teams.</p>
           <div className="flex flex-wrap justify-center gap-8 text-sm font-semibold text-gray-500">
             <a href="#features" className="hover:text-gray-900 transition-colors">Features</a>
+            <a href="#ai" className="hover:text-gray-900 transition-colors">AI Engine</a>
             <a href="#pricing" className="hover:text-gray-900 transition-colors">Pricing</a>
             <Link href="/privacy" className="hover:text-gray-900 transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-gray-900 transition-colors">Terms</Link>
