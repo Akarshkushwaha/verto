@@ -40,32 +40,44 @@ export default function LandingPage() {
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-32 pb-24 text-center">
         {/* Floating Element Left */}
-        <div className="hidden lg:block absolute left-8 top-32 animate-float-slow z-0 w-[280px]">
-          <div className="glass-card p-4 rounded-2xl shadow-xl border border-white bg-white/60 text-left transform -rotate-3 hover:rotate-0 transition-transform duration-300 backdrop-blur-xl">
-            <div className="flex items-center gap-2 mb-3 border-b border-gray-200/50 pb-2">
-              <Terminal className="w-4 h-4 text-rose-500" />
-              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Env Validation</span>
+        <div className="hidden lg:block absolute left-4 xl:left-12 top-40 animate-float-slow z-0 w-[320px]">
+          <div className="rounded-2xl shadow-2xl border border-gray-800 bg-gray-950 text-left transform -rotate-6 hover:rotate-0 transition-transform duration-500 overflow-hidden group">
+            <div className="h-8 bg-gray-900 border-b border-gray-800 flex items-center px-4 gap-2">
+              <div className="w-2.5 h-2.5 rounded-full bg-rose-500"></div>
+              <div className="w-2.5 h-2.5 rounded-full bg-amber-500"></div>
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
             </div>
-            <div className="font-mono text-[10px] text-gray-800 leading-relaxed bg-white/50 p-3 rounded-lg border border-gray-200/50 shadow-inner">
-              <span className="text-rose-600 font-bold">Error:</span> Missing DB_URL in .env.example
-              <br/>
-              <span className="text-gray-500 mt-1 inline-block">→ Blocked deployment to prevent crash.</span>
+            <div className="p-5 font-mono text-[11px] text-gray-300 leading-relaxed relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-3xl rounded-full pointer-events-none"></div>
+              <div className="flex items-center gap-2 mb-2">
+                <Terminal className="w-4 h-4 text-rose-400" />
+                <span className="text-gray-400">~/verto/checks</span>
+              </div>
+              <div><span className="text-blue-400">❯</span> verto analyze --target=production</div>
+              <div className="mt-2 text-rose-400">✖ Error: Missing DB_URL in .env</div>
+              <div className="mt-1 text-gray-500">  Line 42 in src/config.ts</div>
+              <div className="mt-3 text-emerald-400 font-bold bg-emerald-400/10 inline-block px-2 py-1 rounded border border-emerald-400/20">Deployment Blocked</div>
             </div>
           </div>
         </div>
 
         {/* Floating Element Right */}
-        <div className="hidden lg:block absolute right-8 top-48 animate-float-delayed z-0 w-[280px]">
-          <div className="glass-card p-4 rounded-2xl shadow-xl border border-white bg-white/60 text-left transform rotate-3 hover:rotate-0 transition-transform duration-300 backdrop-blur-xl">
-            <div className="flex items-center gap-2 mb-3 border-b border-gray-200/50 pb-2">
-              <CheckCircle className="w-4 h-4 text-emerald-500" />
-              <span className="text-xs font-bold text-gray-700 uppercase tracking-wider">Verto PR Review</span>
-            </div>
-            <div className="text-xs text-gray-600 leading-relaxed">
-              <span className="font-bold text-gray-900">All checks passed.</span> No destructive DB operations or N+1 queries detected in this PR.
-              <div className="mt-3 flex items-center gap-2">
-                <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100 inline-block px-2 py-1 rounded border border-emerald-200">Safe to merge</span>
-                <span className="text-[10px] text-gray-400 font-mono">1m ago</span>
+        <div className="hidden lg:block absolute right-4 xl:right-12 top-56 animate-float-delayed z-0 w-[300px]">
+          <div className="rounded-2xl shadow-2xl border border-gray-100 bg-white/90 text-left transform rotate-6 hover:rotate-0 transition-transform duration-500 backdrop-blur-xl p-5 relative overflow-hidden">
+            <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-400/20 blur-3xl rounded-full pointer-events-none"></div>
+            <div className="flex items-start gap-4 relative z-10">
+              <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 border border-emerald-200">
+                <CheckCircle className="w-5 h-5 text-emerald-600" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-gray-900 mb-1">Verto PR Review</h4>
+                <p className="text-xs text-gray-600 leading-relaxed mb-3">
+                  <span className="font-bold text-gray-900">All checks passed.</span> No destructive database operations detected.
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 uppercase tracking-wider">Safe to merge</span>
+                  <span className="text-[10px] text-gray-400 font-medium">Just now</span>
+                </div>
               </div>
             </div>
           </div>
@@ -208,10 +220,10 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Verifies all referenced environment variables exist in your .env.example file.' },
-              { icon: Database, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes.' },
-              { icon: Zap, color: 'text-amber-600', bg: 'bg-amber-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that degrade performance.' },
-              { icon: Sparkles, color: 'text-emerald-600', bg: 'bg-emerald-50', title: 'Agentic Auto-Fixes', desc: 'Our advanced AI engine generates the exact code fix as a clickable suggestion.' },
-              { icon: GitPullRequest, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Automated PR Summaries', desc: 'Provides a comprehensive summary and confidence score for every pull request.' },
+              { icon: Database, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes.' },
+              { icon: Zap, color: 'text-violet-600', bg: 'bg-violet-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that degrade performance.' },
+              { icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Agentic Auto-Fixes', desc: 'Our advanced AI engine generates the exact code fix as a clickable suggestion.' },
+              { icon: GitPullRequest, color: 'text-fuchsia-600', bg: 'bg-fuchsia-50', title: 'Automated PR Summaries', desc: 'Provides a comprehensive summary and confidence score for every pull request.' },
             ].map((f, i) => (
               <div key={f.title} className={`bg-white border border-gray-100 shadow-sm p-8 rounded-3xl flex flex-col items-start ${i === 0 ? 'lg:col-span-2 lg:flex-row lg:items-center lg:gap-8' : ''}`}>
                 <div className={`w-16 h-16 ${f.bg} rounded-2xl flex items-center justify-center mb-6 shadow-sm shrink-0 lg:mb-0`}>
