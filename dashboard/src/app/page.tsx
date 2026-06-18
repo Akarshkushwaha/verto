@@ -41,11 +41,12 @@ export default function LandingPage() {
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pt-32 pb-24 text-center min-h-[700px] flex flex-col justify-center">
         
-        {/* Background Grid Spotlight */}
-        <div className="absolute inset-0 bg-hero-grid opacity-60 z-0" style={{ maskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at center, black 20%, transparent 70%)' }}></div>
-
-        {/* 3D Interactive Globe Background */}
-        <GlobeBackground />
+        {/* Animated Glowing Orbs Background */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none flex justify-center items-center">
+          <div className="absolute w-[800px] h-[800px] bg-blue-400/20 rounded-full blur-[120px] mix-blend-multiply animate-blob"></div>
+          <div className="absolute w-[600px] h-[600px] bg-purple-400/20 rounded-full blur-[120px] mix-blend-multiply animate-blob animation-delay-2000"></div>
+          <div className="absolute w-[700px] h-[700px] bg-fuchsia-400/20 rounded-full blur-[120px] mix-blend-multiply animate-blob animation-delay-4000"></div>
+        </div>
 
         <div className="max-w-5xl mx-auto px-6 relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md text-blue-700 text-xs font-bold mb-10 border border-white shadow-sm uppercase tracking-widest">
