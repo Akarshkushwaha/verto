@@ -71,15 +71,6 @@ export default function LandingPage() {
                   See how it works
                 </a>
               </div>
-              
-              <div className="mt-16 pt-8 border-t border-gray-200/50 max-w-md hidden md:block">
-                <p className="text-sm font-semibold text-gray-500 uppercase tracking-widest mb-4">Trusted by innovative teams</p>
-                <div className="flex items-center gap-8 opacity-60 grayscale">
-                  <span className="text-lg font-bold font-serif">N Notion</span>
-                  <span className="text-lg font-bold">▲ Vercel</span>
-                  <span className="text-lg font-bold italic">Linear</span>
-                </div>
-              </div>
             </div>
 
             {/* Right Column: Interactive UI Mockup */}
