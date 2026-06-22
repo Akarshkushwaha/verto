@@ -4,9 +4,9 @@ import { XCircle, AlertTriangle, Zap, Database, FileCode2, Activity } from 'luci
 
 export function InteractiveProblemSection() {
   return (
-    <section id="problem" className="py-32 bg-white relative overflow-hidden border-t border-gray-100">
+    <section id="problem" className="py-32 relative overflow-hidden border-t border-white/20">
       {/* Subtle Background */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-gray-50 to-transparent rounded-[100%] opacity-50 pointer-events-none"></div>
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-white/40 to-transparent rounded-[100%] opacity-50 pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         
@@ -24,8 +24,8 @@ export function InteractiveProblemSection() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           
           {/* Card 1: Missing Env */}
-          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
-            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
+            <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
               <div className="relative z-10 flex gap-4 items-center w-full max-w-[240px]">
@@ -56,8 +56,8 @@ export function InteractiveProblemSection() {
           </div>
 
           {/* Card 2: Destructive Migrations */}
-          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col translate-y-0 md:translate-y-8">
-            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col translate-y-0 md:translate-y-8">
+            <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
               <div className="relative z-10 w-full max-w-[240px] bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-800">
@@ -81,8 +81,8 @@ export function InteractiveProblemSection() {
           </div>
 
           {/* Card 3: N+1 Queries */}
-          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
-            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
+            <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
               <div className="relative z-10 w-full max-w-[240px]">
