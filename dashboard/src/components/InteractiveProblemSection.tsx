@@ -1,184 +1,110 @@
 "use client";
 
-import { useState } from 'react';
-import { GitPullRequest, XCircle, AlertTriangle, CheckCircle, Database, Zap, ArrowRight } from 'lucide-react';
+import { XCircle, AlertTriangle, Zap, Database, FileCode2, Activity } from 'lucide-react';
 
 export function InteractiveProblemSection() {
-  const [activeTab, setActiveTab] = useState<'env' | 'migration' | 'nplusone'>('env');
-
   return (
-    <section id="problem" className="py-24 bg-white/40 border-y border-white/50 backdrop-blur-sm relative overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 bg-blue-100/50 rounded-full blur-[80px] pointer-events-none"></div>
-      <div className="absolute top-1/2 right-0 -translate-y-1/2 w-64 h-64 bg-purple-100/50 rounded-full blur-[80px] pointer-events-none"></div>
+    <section id="problem" className="py-32 bg-white relative overflow-hidden border-t border-gray-100">
+      {/* Subtle Background */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-b from-gray-50 to-transparent rounded-[100%] opacity-50 pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <div className="flex flex-col lg:flex-row gap-16 items-center">
+        
+        {/* Centered Header */}
+        <div className="text-center max-w-3xl mx-auto mb-20">
+          <h2 className="text-5xl font-extrabold text-gray-900 tracking-tight mb-6">
+            Deployments shouldn&apos;t be terrifying.
+          </h2>
+          <p className="text-xl text-gray-600 leading-relaxed">
+            Manual code reviews miss structural flaws. A single missing environment variable or dropped database column can take down production. Verto acts as a tireless, automated reviewer to catch these disasters before they merge.
+          </p>
+        </div>
+
+        {/* 3-Card Grid Design */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           
-          {/* Left Side: Content & Tabs */}
-          <div className="lg:w-1/2">
-            <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight mb-6 leading-tight">
-              Deployments shouldn&apos;t be terrifying.
-            </h2>
-            <p className="text-lg md:text-xl text-gray-600 mb-10 leading-relaxed">
-              Manual code reviews are great for business logic, but humans notoriously miss hidden infrastructure bugs. Verto acts as a tireless, automated reviewer specifically designed to catch structural flaws before they merge.
-            </p>
-            
-            <div className="flex flex-col gap-3">
-              {/* Tab 1: Env Vars */}
-              <button 
-                onClick={() => setActiveTab('env')}
-                className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-300 text-left ${
-                  activeTab === 'env' 
-                    ? 'bg-rose-50 border-rose-200 shadow-md transform scale-[1.02]' 
-                    : 'bg-white/50 border-gray-100 hover:bg-white hover:border-gray-200'
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg ${activeTab === 'env' ? 'bg-rose-100 text-rose-600' : 'bg-gray-100 text-gray-400'}`}>
-                    <XCircle className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className={`font-bold text-lg ${activeTab === 'env' ? 'text-rose-900' : 'text-gray-700'}`}>Missing .env Variables</h3>
-                    <p className={`text-sm ${activeTab === 'env' ? 'text-rose-700' : 'text-gray-500'}`}>Prevents production crashes</p>
+          {/* Card 1: Missing Env */}
+          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
+            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
+              {/* Abstract Visual */}
+              <div className="relative z-10 flex gap-4 items-center w-full max-w-[240px]">
+                <div className="flex-1 bg-white p-3 rounded-lg shadow-sm border border-gray-200 text-center">
+                  <FileCode2 className="w-6 h-6 mx-auto mb-2 text-blue-500" />
+                  <div className="text-[10px] font-mono text-gray-500">payments.ts</div>
+                </div>
+                <div className="w-8 h-0.5 bg-rose-400 relative">
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-rose-100 text-rose-600 rounded-full p-1 border border-rose-200">
+                    <XCircle className="w-4 h-4" />
                   </div>
                 </div>
-                {activeTab === 'env' && <ArrowRight className="w-5 h-5 text-rose-400" />}
-              </button>
-
-              {/* Tab 2: Migrations */}
-              <button 
-                onClick={() => setActiveTab('migration')}
-                className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-300 text-left ${
-                  activeTab === 'migration' 
-                    ? 'bg-amber-50 border-amber-200 shadow-md transform scale-[1.02]' 
-                    : 'bg-white/50 border-gray-100 hover:bg-white hover:border-gray-200'
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg ${activeTab === 'migration' ? 'bg-amber-100 text-amber-600' : 'bg-gray-100 text-gray-400'}`}>
-                    <AlertTriangle className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className={`font-bold text-lg ${activeTab === 'migration' ? 'text-amber-900' : 'text-gray-700'}`}>Destructive Migrations</h3>
-                    <p className={`text-sm ${activeTab === 'migration' ? 'text-amber-700' : 'text-gray-500'}`}>Stops accidental data loss</p>
-                  </div>
+                <div className="flex-1 bg-white p-3 rounded-lg shadow-sm border border-rose-200 border-dashed text-center opacity-50">
+                  <FileCode2 className="w-6 h-6 mx-auto mb-2 text-gray-400" />
+                  <div className="text-[10px] font-mono text-gray-400">.env</div>
                 </div>
-                {activeTab === 'migration' && <ArrowRight className="w-5 h-5 text-amber-400" />}
-              </button>
-
-              {/* Tab 3: N+1 Queries */}
-              <button 
-                onClick={() => setActiveTab('nplusone')}
-                className={`flex items-center justify-between p-4 rounded-xl border transition-all duration-300 text-left ${
-                  activeTab === 'nplusone' 
-                    ? 'bg-indigo-50 border-indigo-200 shadow-md transform scale-[1.02]' 
-                    : 'bg-white/50 border-gray-100 hover:bg-white hover:border-gray-200'
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <div className={`p-2 rounded-lg ${activeTab === 'nplusone' ? 'bg-indigo-100 text-indigo-600' : 'bg-gray-100 text-gray-400'}`}>
-                    <Zap className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className={`font-bold text-lg ${activeTab === 'nplusone' ? 'text-indigo-900' : 'text-gray-700'}`}>Hidden N+1 Queries</h3>
-                    <p className={`text-sm ${activeTab === 'nplusone' ? 'text-indigo-700' : 'text-gray-500'}`}>Catches performance bottlenecks</p>
-                  </div>
-                </div>
-                {activeTab === 'nplusone' && <ArrowRight className="w-5 h-5 text-indigo-400" />}
-              </button>
+              </div>
+            </div>
+            <div className="p-8 flex-1">
+              <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mb-6">
+                <XCircle className="w-6 h-6" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Missing Secrets</h3>
+              <p className="text-gray-600 leading-relaxed">
+                Verto statically analyzes your codebase to ensure every referenced environment variable exists in your <code className="bg-gray-100 px-1 rounded">.env.example</code>.
+              </p>
             </div>
           </div>
-          
-          {/* Right Side: Interactive Mock UI */}
-          <div className="lg:w-1/2 w-full">
-            <div className="glass-card overflow-hidden shadow-2xl shadow-gray-200/50 border border-white/60 rounded-2xl relative">
-              
-              {/* Header */}
-              <div className="flex items-center gap-4 px-6 py-4 border-b border-gray-100 bg-white/90 backdrop-blur">
-                <GitPullRequest className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-mono text-gray-500">github.com/org/repo/pull/402</span>
-                <div className="ml-auto flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-gray-200"></div>
-                  <div className="w-3 h-3 rounded-full bg-gray-200"></div>
-                  <div className="w-3 h-3 rounded-full bg-gray-200"></div>
+
+          {/* Card 2: Destructive Migrations */}
+          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col translate-y-0 md:translate-y-8">
+            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
+              {/* Abstract Visual */}
+              <div className="relative z-10 w-full max-w-[240px] bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-800">
+                <div className="text-[10px] font-mono text-gray-400 mb-2">2023_drop_users.sql</div>
+                <div className="text-xs font-mono text-rose-400">DROP TABLE users;</div>
+                <div className="mt-3 bg-amber-500/20 border border-amber-500/50 rounded p-2 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-[10px] text-amber-200">Destructive operation blocked</span>
                 </div>
               </div>
+            </div>
+            <div className="p-8 flex-1">
+              <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center mb-6">
+                <Database className="w-6 h-6" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Bad Migrations</h3>
+              <p className="text-gray-600 leading-relaxed">
+                Catch dropped columns, missing indexes, and destructive schema changes before they wipe out production data.
+              </p>
+            </div>
+          </div>
 
-              {/* Dynamic Content */}
-              <div className="p-8 bg-gray-50/50 min-h-[320px] relative">
-                <div className="absolute top-8 left-8 right-8 transition-all duration-500">
-                  
-                  {/* Env Var Content */}
-                  <div className={`space-y-4 transition-all duration-500 absolute w-full ${activeTab === 'env' ? 'opacity-100 translate-y-0 z-10' : 'opacity-0 translate-y-4 pointer-events-none -z-10'}`}>
-                    <div className="flex gap-4 p-5 rounded-xl border border-rose-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-                      <XCircle className="w-6 h-6 text-rose-500 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                          Missing Environment Variable
-                          <span className="bg-rose-100 text-rose-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Failed</span>
-                        </div>
-                        <p className="text-sm text-gray-600 leading-relaxed">
-                          The variable <code className="bg-gray-100 px-1 py-0.5 rounded text-rose-600">STRIPE_SECRET_KEY</code> is referenced in <code className="bg-gray-100 px-1 py-0.5 rounded">src/payments.ts</code> but is missing from <code className="bg-gray-100 px-1 py-0.5 rounded">.env.example</code>. This will cause the deployment to crash.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-4 p-5 rounded-xl border border-gray-200 bg-white/50 opacity-50 grayscale">
-                      <CheckCircle className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-bold text-gray-900 mb-1">Database Migrations</div>
-                        <p className="text-sm text-gray-500">No destructive operations found.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Migration Content */}
-                  <div className={`space-y-4 transition-all duration-500 absolute w-full ${activeTab === 'migration' ? 'opacity-100 translate-y-0 z-10' : 'opacity-0 translate-y-4 pointer-events-none -z-10'}`}>
-                    <div className="flex gap-4 p-5 rounded-xl border border-amber-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-                      <AlertTriangle className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                          Destructive Migration Detected
-                          <span className="bg-amber-100 text-amber-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Warning</span>
-                        </div>
-                        <p className="text-sm text-gray-600 leading-relaxed">
-                          Migration <code className="bg-gray-100 px-1 py-0.5 rounded text-amber-600">20231012_drop_users.sql</code> drops the <code className="bg-gray-100 px-1 py-0.5 rounded">email</code> column from the <code className="bg-gray-100 px-1 py-0.5 rounded">users</code> table. This will result in irreversible data loss.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-4 p-5 rounded-xl border border-gray-200 bg-white/50 opacity-50 grayscale">
-                      <CheckCircle className="w-6 h-6 text-emerald-500 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-bold text-gray-900 mb-1">Environment Variables</div>
-                        <p className="text-sm text-gray-500">All referenced variables exist.</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* N+1 Content */}
-                  <div className={`space-y-4 transition-all duration-500 absolute w-full ${activeTab === 'nplusone' ? 'opacity-100 translate-y-0 z-10' : 'opacity-0 translate-y-4 pointer-events-none -z-10'}`}>
-                    <div className="flex gap-4 p-5 rounded-xl border border-indigo-200 bg-white shadow-sm hover:shadow-md transition-shadow">
-                      <Zap className="w-6 h-6 text-indigo-500 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                          Performance: N+1 Query
-                          <span className="bg-indigo-100 text-indigo-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Critical</span>
-                        </div>
-                        <p className="text-sm text-gray-600 leading-relaxed mb-3">
-                          Found a database query inside a loop in <code className="bg-gray-100 px-1 py-0.5 rounded">src/api/users.ts:42</code>. This will exponentially degrade performance as the user base grows.
-                        </p>
-                        <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto text-xs font-mono text-blue-300">
-                          <div><span className="text-purple-400">for</span> (const user <span className="text-purple-400">of</span> users) {'{'}</div>
-                          <div className="pl-4 border-l-2 border-rose-500 bg-rose-500/10 -ml-3 pl-6"><span className="text-purple-400">await</span> db.query(<span className="text-green-300">&apos;SELECT * FROM posts WHERE user_id = ?&apos;</span>, [user.id]);</div>
-                          <div>{'}'}</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
+          {/* Card 3: N+1 Queries */}
+          <div className="group bg-white rounded-3xl border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 overflow-hidden flex flex-col">
+            <div className="h-48 bg-gray-50 border-b border-gray-100 p-6 relative flex items-center justify-center overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
+              {/* Abstract Visual */}
+              <div className="relative z-10 w-full max-w-[240px]">
+                <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-200 mb-2 relative z-20">
+                  <div className="text-[10px] font-mono text-purple-600">for (const item of items) {'{'}</div>
+                  <div className="text-[10px] font-mono text-gray-600 pl-4 border-l-2 border-indigo-400 ml-1">await db.find(item.id)</div>
+                  <div className="text-[10px] font-mono text-purple-600">{'}'}</div>
+                </div>
+                <div className="bg-indigo-50 rounded-xl p-3 shadow-sm border border-indigo-100 -mt-6 pt-8 flex items-center justify-between">
+                  <Activity className="w-4 h-4 text-indigo-500" />
+                  <span className="text-[10px] text-indigo-700 font-bold uppercase">Performance Warning</span>
                 </div>
               </div>
-
+            </div>
+            <div className="p-8 flex-1">
+              <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mb-6">
+                <Zap className="w-6 h-6" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">N+1 Queries</h3>
+              <p className="text-gray-600 leading-relaxed">
+                Verto traces data flow and ORM patterns to flag performance bottlenecks like database queries inside loops.
+              </p>
             </div>
           </div>
 
