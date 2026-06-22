@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ShieldCheck, Zap, Database, GitPullRequest, CheckCircle, AlertTriangle, XCircle, Check, Sparkles, LayoutDashboard, Terminal, ArrowRight, Clock, Activity, TrendingUp, BarChart3, Search } from 'lucide-react';
 import { NavbarActions } from '@/components/NavbarActions';
+import { InteractiveProblemSection } from '@/components/InteractiveProblemSection';
 
 const GithubIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" className={className}>
@@ -139,56 +140,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── The Problem ── */}
-      <section id="problem" className="py-24 bg-white/40 border-y border-white/50 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="flex flex-col lg:flex-row gap-16 items-center">
-            <div className="lg:w-1/2">
-              <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-6">Deployments shouldn't be terrifying.</h2>
-              <p className="text-xl text-gray-600 mb-6 leading-relaxed">
-                You write unit tests for your code, but what about the infrastructure? A single missing environment variable or a dropped database column in a migration script can completely take down production.
-              </p>
-              <p className="text-xl text-gray-600 mb-8 leading-relaxed">
-                Manual code reviews are great for business logic, but humans notoriously miss hidden N+1 queries and tricky database locks. Verto acts as a tireless, automated reviewer specifically designed to catch these structural application flaws.
-              </p>
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-4 text-lg font-bold text-rose-600 bg-rose-50/50 p-4 rounded-xl border border-rose-100">
-                  <XCircle className="w-6 h-6 shrink-0" /> Protects against missing .env variables
-                </div>
-                <div className="flex items-center gap-4 text-lg font-bold text-amber-600 bg-amber-50/50 p-4 rounded-xl border border-amber-100">
-                  <AlertTriangle className="w-6 h-6 shrink-0" /> Prevents destructive database changes
-                </div>
-              </div>
-            </div>
-            <div className="lg:w-1/2 w-full">
-              {/* Mock PR Graphic */}
-              <div className="glass-card overflow-hidden shadow-2xl border-white">
-                <div className="flex items-center gap-4 px-6 py-4 border-b border-gray-100 bg-white/80">
-                  <GitPullRequest className="w-5 h-5 text-gray-400" />
-                  <span className="text-sm font-mono text-gray-600">github.com/org/repo/pull/402</span>
-                </div>
-                <div className="p-8 bg-white/50 space-y-4">
-                  <div className="flex gap-4 p-4 rounded-xl border border-rose-200 bg-rose-50/80 shadow-sm">
-                    <XCircle className="w-6 h-6 mt-0.5 text-rose-500 shrink-0" />
-                    <div>
-                      <div className="font-bold text-gray-900 mb-1 flex items-center gap-2">
-                        Missing Environment Variable <span className="bg-rose-100 text-rose-700 text-[10px] px-2 py-0.5 rounded uppercase tracking-wider">Failed</span>
-                      </div>
-                      <p className="text-sm text-gray-700">The variable `STRIPE_SECRET_KEY` is referenced in `src/payments.ts` but is missing from `.env.example`. This will cause the deployment to crash.</p>
-                    </div>
-                  </div>
-                  <div className="flex gap-4 p-4 rounded-xl border border-emerald-200 bg-emerald-50/80 shadow-sm opacity-60">
-                    <CheckCircle className="w-6 h-6 mt-0.5 text-emerald-500 shrink-0" />
-                    <div>
-                      <div className="font-bold text-gray-900 mb-1">Database Migrations</div>
-                      <p className="text-sm text-gray-700">No destructive operations found in migrations.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <InteractiveProblemSection />
 
       {/* ── How It Works ── */}
       <section id="how-it-works" className="py-32">
