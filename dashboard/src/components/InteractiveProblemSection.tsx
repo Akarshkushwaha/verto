@@ -18,7 +18,7 @@ export function InteractiveProblemSection() {
           {/* Left Side: Content & Tabs */}
           <div className="lg:w-1/2">
             <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight mb-6 leading-tight">
-              Deployments shouldn't be terrifying.
+              Deployments shouldn&apos;t be terrifying.
             </h2>
             <p className="text-lg md:text-xl text-gray-600 mb-10 leading-relaxed">
               Manual code reviews are great for business logic, but humans notoriously miss hidden infrastructure bugs. Verto acts as a tireless, automated reviewer specifically designed to catch structural flaws before they merge.
@@ -169,7 +169,7 @@ export function InteractiveProblemSection() {
                         </p>
                         <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto text-xs font-mono text-blue-300">
                           <div><span className="text-purple-400">for</span> (const user <span className="text-purple-400">of</span> users) {'{'}</div>
-                          <div className="pl-4 border-l-2 border-rose-500 bg-rose-500/10 -ml-3 pl-6"><span className="text-purple-400">await</span> db.query(<span className="text-green-300">'SELECT * FROM posts WHERE user_id = ?'</span>, [user.id]);</div>
+                          <div className="pl-4 border-l-2 border-rose-500 bg-rose-500/10 -ml-3 pl-6"><span className="text-purple-400">await</span> db.query(<span className="text-green-300">&apos;SELECT * FROM posts WHERE user_id = ?&apos;</span>, [user.id]);</div>
                           <div>{'}'}</div>
                         </div>
                       </div>

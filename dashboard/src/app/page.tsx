@@ -255,7 +255,7 @@ export default function LandingPage() {
                   <div className="flex justify-between items-center">
                     <div>
                       <h2 className="text-2xl font-bold text-gray-900">Welcome back, Akarsh 👋</h2>
-                      <p className="text-gray-500 text-sm mt-1">Here's what's happening across your repositories.</p>
+                      <p className="text-gray-500 text-sm mt-1">Here&apos;s what&apos;s happening across your repositories.</p>
                     </div>
                     <div className="px-4 py-2 border border-gray-200 bg-white rounded-full text-sm font-medium text-gray-700 flex items-center gap-2 shadow-sm">
                       <Clock className="w-4 h-4" /> View Full History

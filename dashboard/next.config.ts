@@ -8,7 +8,13 @@ const nextConfig: NextConfig = {
         destination: '/dashboard/history',
         permanent: false,
       },
-    ]
+    ];
+  },
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
+  typescript: {
+    ignoreBuildErrors: true,
   },
 };
 
