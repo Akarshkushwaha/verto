@@ -1,5 +1,8 @@
 # 🚀 Verto: Agentic Deployment Infrastructure
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
+
 ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
 ![Next JS](https://img.shields.io/badge/Next-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/postgresql-4169e1?style=for-the-badge&logo=postgresql&logoColor=white)
@@ -15,6 +18,15 @@ It acts as a native GitHub App that intercepts your Pull Requests and runs a bat
 ### 🔗 Live Environments
 - **Frontend Dashboard:** [https://verto-phi.vercel.app](https://verto-phi.vercel.app)
 - **GitHub App:** [Verto Deploy Checker](https://github.com/apps/verto-deploy-checker)
+
+---
+
+## 📖 Table of Contents
+- [Features](#-features)
+- [System Architecture](#-system-architecture)
+- [Getting Started Locally](#-getting-started-locally)
+- [Open Source & Community](#-open-source--community)
+- [License](#-license)
 
 ---
 
@@ -94,6 +106,8 @@ sequenceDiagram
 
 ## 🚀 Getting Started Locally
 
+We've made it as simple as possible to run Verto locally. 
+
 ### Prerequisites
 - Python 3.10+
 - Node.js 18+
@@ -131,5 +145,18 @@ cp .env.example .env.local
 npm run dev
 ```
 
-## 🤝 Contributing
-Contributions, issues, and feature requests are welcome!
+---
+
+## 🤝 Open Source & Community
+
+Verto is an open-source project and we actively welcome contributions from the community! Whether you are fixing a bug, adding a new Check Engine, or improving our documentation, your help is appreciated.
+
+Please see our [Contributing Guidelines](CONTRIBUTING.md) for details on how to set up your environment, our branching strategy, and how to submit a Pull Request.
+
+By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+
+---
+
+## ⚖️ License
+
+This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
