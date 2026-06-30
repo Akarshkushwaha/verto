@@ -1,0 +1,43 @@
+---
+title: Quickstart
+description: "Start catching dangerous deployments in minutes"
+---
+
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+- Node.js 18+
+- Python 3.10+
+- A PostgreSQL database (Neon recommended)
+
+## 1. Backend Setup (FastAPI)
+
+Clone the repository and set up the Python environment:
+
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+Set up your `.env` file and run migrations:
+
+```bash
+cp .env.example .env
+alembic upgrade head
+uvicorn main:app --reload
+```
+
+## 2. Frontend Setup (Next.js)
+
+In a new terminal, start the dashboard:
+
+```bash
+cd dashboard
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Your dashboard will be available at `http://localhost:3000`.
