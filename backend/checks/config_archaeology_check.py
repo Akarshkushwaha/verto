@@ -1,6 +1,28 @@
 from typing import Dict, Any, List
 from .base import BaseCheck, CheckResult
 import re
+import os
+
+def init_cognee_prod():
+    """
+    Configures Cognee in production using Verto's existing Groq API key and FastEmbed.
+    Ensures zero extra setup is needed in cloud deployment environments.
+    """
+    groq_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
+    if groq_key:
+        os.environ["GROQ_API_KEY"] = groq_key
+        os.environ["LLM_API_KEY"] = groq_key
+        os.environ["LLM_PROVIDER"] = os.getenv("LLM_PROVIDER", "custom")
+        os.environ["LLM_MODEL"] = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+        os.environ["LLM_ENDPOINT"] = os.getenv("LLM_ENDPOINT", "https://api.groq.com/openai/v1")
+    
+    os.environ["EMBEDDING_PROVIDER"] = os.getenv("EMBEDDING_PROVIDER", "fastembed")
+    os.environ["EMBEDDING_MODEL"] = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+    os.environ["EMBEDDING_DIMENSIONS"] = str(os.getenv("EMBEDDING_DIMENSIONS", "384"))
+    os.environ["COGNEE_SKIP_CONNECTION_TEST"] = "true"
+    os.environ["LITELLM_MAX_RETRIES"] = "0"
+    os.environ["NUM_RETRIES"] = "0"
+    os.environ["MAX_RETRIES"] = "0"
 
 class ConfigArchaeologyCheck(BaseCheck):
     """
@@ -111,6 +133,7 @@ class ConfigArchaeologyCheck(BaseCheck):
             try:
                 import cognee
                 import asyncio
+                init_cognee_prod()
                 res_why = await asyncio.wait_for(
                     cognee.recall(f"Why was {key_name} set to its current value? Who changed it and what outages occurred?"),
                     timeout=2.0
