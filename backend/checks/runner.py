@@ -7,6 +7,7 @@ from .traffic_window_check import TrafficWindowCheck
 from .infra_diff_check import InfraDiffCheck
 from .custom_rule_scanner import CustomRuleScanner
 from .performance_check import PerformanceCheck
+from .config_archaeology_check import ConfigArchaeologyCheck
 import asyncio
 
 class CheckRunner:
@@ -18,7 +19,8 @@ class CheckRunner:
             TrafficWindowCheck(),
             InfraDiffCheck(),
             CustomRuleScanner(),
-            PerformanceCheck()
+            PerformanceCheck(),
+            ConfigArchaeologyCheck()
         ]
         
     async def run_all(self, pr_data: Dict[str, Any]) -> List[CheckResult]:

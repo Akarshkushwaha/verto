@@ -27,6 +27,7 @@ It acts as a native GitHub App that intercepts your Pull Requests and runs a bat
 - **🤖 Agentic Auto-Fixer**: When Verto catches a performance issue (like an N+1 query), it automatically rewrites the code using eager loading and posts a ````suggestion```` directly on the PR. Developers can fix complex infrastructure bugs with a single click.
 - **Zero-Config Setup**: Get up and running in under 2 minutes. Install the Verto GitHub App on your repository, and it automatically starts reviewing pull requests—no YAML configuration or CI changes needed.
 - **AI-Powered Check Engines**:
+  - 🧠 **Config Archaeology & Graph Memory**: Powered by neuro-symbolic graph memory (Cognee), Verto audits environment variables against historical Git commits, PR discussions, and past production outages, generating instant Danger Scores (0–100) and safe operating boundaries.
   - ⚡ **Performance Checks**: Catches N+1 query patterns and inefficient loops that could silently degrade your application's performance.
   - 🔐 **Environment Variable Validator**: Pulls live environment variables directly from the **Vercel API** and cross-references them against the PR diff to ensure no secrets are leaked or missing.
   - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`, changing primary keys) in migration files.
