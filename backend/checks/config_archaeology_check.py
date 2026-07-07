@@ -5,20 +5,34 @@ import os
 
 def init_cognee_prod():
     """
-    Configures Cognee in production using Verto's existing Groq API key and FastEmbed.
-    Ensures zero extra setup is needed in cloud deployment environments.
+    Configures Cognee for production in either Open Source mode (default) or Cognee Cloud API mode.
+    - Open Source: Uses local embedded SQLite/vector stores with Verto's Groq API key and FastEmbed.
+    - Cloud API: Uses Cognee Cloud when COGNEE_MODE=cloud or COGNEE_API_KEY is present.
     """
-    groq_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
-    if groq_key:
-        os.environ["GROQ_API_KEY"] = groq_key
-        os.environ["LLM_API_KEY"] = groq_key
-        os.environ["LLM_PROVIDER"] = os.getenv("LLM_PROVIDER", "custom")
-        os.environ["LLM_MODEL"] = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
-        os.environ["LLM_ENDPOINT"] = os.getenv("LLM_ENDPOINT", "https://api.groq.com/openai/v1")
+    mode = os.getenv("COGNEE_MODE", "open_source").lower()
     
-    os.environ["EMBEDDING_PROVIDER"] = os.getenv("EMBEDDING_PROVIDER", "fastembed")
-    os.environ["EMBEDDING_MODEL"] = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-    os.environ["EMBEDDING_DIMENSIONS"] = str(os.getenv("EMBEDDING_DIMENSIONS", "384"))
+    if mode == "cloud" or os.getenv("COGNEE_API_KEY"):
+        # Cognee Cloud API mode
+        if not os.getenv("COGNEE_API_URL"):
+            os.environ["COGNEE_API_URL"] = "https://api.cognee.ai"
+        print("☁️ Cognee initialized in Cloud API mode.")
+    else:
+        # Default Open Source mode: remove any cloud URLs so it uses local embedded stores
+        if "COGNEE_API_URL" in os.environ:
+            del os.environ["COGNEE_API_URL"]
+            
+        groq_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
+        if groq_key:
+            os.environ["GROQ_API_KEY"] = groq_key
+            os.environ["LLM_API_KEY"] = groq_key
+            os.environ["LLM_PROVIDER"] = os.getenv("LLM_PROVIDER", "custom")
+            os.environ["LLM_MODEL"] = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
+            os.environ["LLM_ENDPOINT"] = os.getenv("LLM_ENDPOINT", "https://api.groq.com/openai/v1")
+        
+        os.environ["EMBEDDING_PROVIDER"] = os.getenv("EMBEDDING_PROVIDER", "fastembed")
+        os.environ["EMBEDDING_MODEL"] = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
+        os.environ["EMBEDDING_DIMENSIONS"] = str(os.getenv("EMBEDDING_DIMENSIONS", "384"))
+        
     os.environ["COGNEE_SKIP_CONNECTION_TEST"] = "true"
     os.environ["LITELLM_MAX_RETRIES"] = "0"
     os.environ["NUM_RETRIES"] = "0"
