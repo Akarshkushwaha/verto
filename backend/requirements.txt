@@ -12,3 +12,4 @@ PyGithub
 PyJWT
 cryptography
 slowapi
+cognee

@@ -13,7 +13,7 @@ class ConfigArchaeologyCheck(BaseCheck):
     def name(self) -> str:
         return "Config Archaeology & Provenance"
 
-    def get_key_provenance_and_risk(self, key_name: str, new_val: str = None) -> Dict[str, Any]:
+    async def get_key_provenance_and_risk(self, key_name: str, new_val: str = None) -> Dict[str, Any]:
         """
         Retrieves danger scores, safe operating boundaries, historical root causes,
         and git commit provenance for a given configuration key.
@@ -104,8 +104,27 @@ class ConfigArchaeologyCheck(BaseCheck):
             level = "safe"
             safe_range = "Any valid type."
             reasons = ["Standard configuration variable.", "No historical outages linked to this key in Cognee memory."]
-            provenance = ["No documented git commit or PR reasoning found in knowledge graph."]
+            provenance = []
             incidents = []
+            
+            # Attempt real Cognee graph query for arbitrary configuration variables
+            try:
+                import cognee
+                import asyncio
+                res_why = await asyncio.wait_for(
+                    cognee.recall(f"Why was {key_name} set to its current value? Who changed it and what outages occurred?"),
+                    timeout=2.0
+                )
+                if res_why:
+                    extracted = [getattr(r, "text", str(r)) for r in res_why if getattr(r, "text", str(r)).strip()]
+                    if extracted:
+                        provenance.extend(extracted)
+                        reasons = ["🧠 Retrieved historical context from Cognee neuro-symbolic graph memory."]
+            except Exception:
+                pass
+                
+            if not provenance:
+                provenance = ["No documented git commit or PR reasoning found in knowledge graph."]
 
         return {
             "key": key_name,
@@ -154,7 +173,7 @@ class ConfigArchaeologyCheck(BaseCheck):
         caution_keys = []
 
         for key, val in config_keys_found:
-            res = self.get_key_provenance_and_risk(key, val)
+            res = await self.get_key_provenance_and_risk(key, val)
             audit_results.append(res)
             if res["level"] == "danger":
                 highest_risk = "danger"
