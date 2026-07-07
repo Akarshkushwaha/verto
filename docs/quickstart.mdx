@@ -29,6 +29,8 @@ alembic upgrade head
 uvicorn main:app --reload
 ```
 
+> **Note:** By default, Verto runs Cognee in `open_source` mode using embedded local storage and your Groq API key. To use Cognee Cloud, set `COGNEE_MODE=cloud` and `COGNEE_API_KEY=your_key` in `.env`.
+
 ## 2. Frontend Setup (Next.js)
 
 In a new terminal, start the dashboard:
