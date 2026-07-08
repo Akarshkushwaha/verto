@@ -11,6 +11,7 @@ export default function Dashboard() {
   const [stats, setStats] = useState({ total_checks: 0, safe_count: 0, danger_count: 0 });
   const [recentChecks, setRecentChecks] = useState<any[]>([]);
   const [checkBreakdown, setCheckBreakdown] = useState<any[]>([
+    { label: 'Config Archaeology Boundary', color: 'bg-rose-500', pct: 0 },
     { label: 'Env Validation', color: 'bg-emerald-500', pct: 0 },
     { label: 'DB Migration', color: 'bg-blue-500', pct: 0 },
     { label: 'N+1 Queries', color: 'bg-amber-500', pct: 0 },
@@ -34,13 +35,17 @@ export default function Dashboard() {
           const allChecks = await checksRes.json();
           setRecentChecks(allChecks.slice(0, 6));
 
+          let archTotal = 0, archSafe = 0;
           let envTotal = 0, envSafe = 0;
           let dbTotal = 0, dbSafe = 0;
           let perfTotal = 0, perfSafe = 0;
 
           allChecks.forEach((c: any) => {
             (c.results || []).forEach((r: any) => {
-              if (r.check_name.includes('Env')) {
+              if (r.check_name.includes('Archaeology') || r.check_name.includes('Config')) {
+                archTotal++;
+                if (r.status === 'safe') archSafe++;
+              } else if (r.check_name.includes('Env')) {
                 envTotal++;
                 if (r.status === 'safe') envSafe++;
               } else if (r.check_name.includes('Database')) {
@@ -54,6 +59,7 @@ export default function Dashboard() {
           });
 
           setCheckBreakdown([
+            { label: 'Config Archaeology Boundary', color: 'bg-rose-500', pct: archTotal > 0 ? Math.round((archSafe / archTotal) * 100) : 100 },
             { label: 'Env Validation Pass Rate', color: 'bg-emerald-500', pct: envTotal > 0 ? Math.round((envSafe / envTotal) * 100) : 100 },
             { label: 'DB Migration Pass Rate', color: 'bg-blue-500', pct: dbTotal > 0 ? Math.round((dbSafe / dbTotal) * 100) : 100 },
             { label: 'Performance Checks Pass Rate', color: 'bg-amber-500', pct: perfTotal > 0 ? Math.round((perfSafe / perfTotal) * 100) : 100 },

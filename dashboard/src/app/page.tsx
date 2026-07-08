@@ -61,7 +61,7 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-xl md:text-2xl text-gray-600 mb-10 leading-relaxed font-medium max-w-xl">
-                Verto catches broken environment variables, destructive database migrations, and hidden N+1 queries automatically on every pull request.
+                Verto combines neuro-symbolic graph memory (Cognee) with automated PR checks to catch broken environment variables, destructive database migrations, and hidden N+1 queries automatically.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -163,16 +163,16 @@ export default function LandingPage() {
               <div className="w-20 h-20 mx-auto bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-6 shadow-sm border border-purple-200">
                 <Search className="w-10 h-10" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">2. Verto Analyzes</h3>
-              <p className="text-gray-600 text-lg">On every pull request, Verto statically analyzes your codebase, migrations, and ORM patterns.</p>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">2. Graph Memory & Checks</h3>
+              <p className="text-gray-600 text-lg">On every PR, Verto queries Cognee&apos;s neuro-symbolic memory graph and statically analyzes your codebase, migrations, and ORM patterns.</p>
               <ArrowRight className="hidden md:block absolute top-10 -right-6 w-6 h-6 text-gray-300" />
             </div>
             <div className="text-center">
               <div className="w-20 h-20 mx-auto bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-6 shadow-sm border border-emerald-200">
                 <Sparkles className="w-10 h-10" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">3. Instant Feedback</h3>
-              <p className="text-gray-600 text-lg">Verto comments directly on your PR with a safety summary and actionable AI-generated fixes.</p>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">3. Instant Danger Scores</h3>
+              <p className="text-gray-600 text-lg">Verto comments directly on your PR with a Danger Score (0–100), outage provenance, and clickable AI commit suggestions.</p>
             </div>
           </div>
         </div>
@@ -188,6 +188,7 @@ export default function LandingPage() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
+              { icon: ShieldCheck, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Config Archaeology & Graph Memory', desc: 'Powered by Cognee neuro-symbolic graph memory, Verto audits .env variables against historical commits, PR discussions, and past outages—generating instant Danger Scores (0–100).' },
               { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Verifies all referenced environment variables exist in your .env.example file.' },
               { icon: Database, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes.' },
               { icon: Zap, color: 'text-violet-600', bg: 'bg-violet-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that degrade performance.' },
@@ -324,6 +325,10 @@ export default function LandingPage() {
                       <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-6">
                         <h3 className="font-bold text-gray-900 flex items-center gap-2 mb-6"><BarChart3 className="w-4 h-4 text-gray-400"/> Check Breakdown</h3>
                         <div className="space-y-5">
+                          <div>
+                            <div className="flex justify-between text-xs font-bold text-gray-700 mb-2"><span>Config Archaeology Boundary</span><span>99.4%</span></div>
+                            <div className="h-2 w-full bg-gray-100 rounded-full"><div className="h-full bg-rose-500 rounded-full w-[99%]"></div></div>
+                          </div>
                           <div>
                             <div className="flex justify-between text-xs font-bold text-gray-700 mb-2"><span>Env Validation Pass Rate</span><span>100%</span></div>
                             <div className="h-2 w-full bg-gray-100 rounded-full"><div className="h-full bg-emerald-500 rounded-full w-full"></div></div>
