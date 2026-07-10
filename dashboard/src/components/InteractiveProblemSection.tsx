@@ -20,15 +20,15 @@ export function InteractiveProblemSection() {
           </p>
         </div>
 
-        {/* 4-Card Grid Design */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Clean 2x2 Grid Design */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
           
           {/* Card 1: Config Archaeology & Graph Memory (Capi) */}
           <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
-              <div className="relative z-10 w-full max-w-[240px] bg-rose-950 text-rose-100 rounded-xl p-4 shadow-lg border border-rose-800">
+              <div className="relative z-10 w-full max-w-[280px] bg-rose-950 text-rose-100 rounded-xl p-4 shadow-lg border border-rose-800">
                 <div className="text-[10px] font-mono text-rose-300 mb-1">CAPI ARCHAEOLOGY ENGINE</div>
                 <div className="text-xs font-mono text-rose-200">DB_POOL_SIZE = 30</div>
                 <div className="mt-3 bg-rose-500/30 border border-rose-400/50 rounded p-2 flex items-center gap-2">
@@ -49,11 +49,11 @@ export function InteractiveProblemSection() {
           </div>
 
           {/* Card 2: Missing Env */}
-          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col translate-y-0 lg:translate-y-6">
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
-              <div className="relative z-10 flex gap-4 items-center w-full max-w-[240px]">
+              <div className="relative z-10 flex gap-4 items-center w-full max-w-[280px]">
                 <div className="flex-1 bg-white p-3 rounded-lg shadow-sm border border-gray-200 text-center">
                   <FileCode2 className="w-6 h-6 mx-auto mb-2 text-blue-500" />
                   <div className="text-[10px] font-mono text-gray-500">payments.ts</div>
@@ -80,12 +80,12 @@ export function InteractiveProblemSection() {
             </div>
           </div>
 
-          {/* Card 2: Destructive Migrations */}
-          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col translate-y-0 md:translate-y-8">
+          {/* Card 3: Destructive Migrations */}
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
-              <div className="relative z-10 w-full max-w-[240px] bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-800">
+              <div className="relative z-10 w-full max-w-[280px] bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-800">
                 <div className="text-[10px] font-mono text-gray-400 mb-2">2023_drop_users.sql</div>
                 <div className="text-xs font-mono text-rose-400">DROP TABLE users;</div>
                 <div className="mt-3 bg-amber-500/20 border border-amber-500/50 rounded p-2 flex items-center gap-2">
@@ -105,12 +105,12 @@ export function InteractiveProblemSection() {
             </div>
           </div>
 
-          {/* Card 3: N+1 Queries */}
+          {/* Card 4: N+1 Queries */}
           <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
-              <div className="relative z-10 w-full max-w-[240px]">
+              <div className="relative z-10 w-full max-w-[280px]">
                 <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-200 mb-2 relative z-20">
                   <div className="text-[10px] font-mono text-purple-600">for (const item of items) {'{'}</div>
                   <div className="text-[10px] font-mono text-gray-600 pl-4 border-l-2 border-indigo-400 ml-1">await db.find(item.id)</div>
