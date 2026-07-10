@@ -20,11 +20,36 @@ export function InteractiveProblemSection() {
           </p>
         </div>
 
-        {/* 3-Card Grid Design */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* 4-Card Grid Design */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           
-          {/* Card 1: Missing Env */}
+          {/* Card 1: Config Archaeology & Graph Memory (Capi) */}
           <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
+            <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
+              <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
+              {/* Abstract Visual */}
+              <div className="relative z-10 w-full max-w-[240px] bg-rose-950 text-rose-100 rounded-xl p-4 shadow-lg border border-rose-800">
+                <div className="text-[10px] font-mono text-rose-300 mb-1">CAPI ARCHAEOLOGY ENGINE</div>
+                <div className="text-xs font-mono text-rose-200">DB_POOL_SIZE = 30</div>
+                <div className="mt-3 bg-rose-500/30 border border-rose-400/50 rounded p-2 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span className="text-[10px] text-rose-100 font-bold">Danger Score: 85/100 (OOM risk)</span>
+                </div>
+              </div>
+            </div>
+            <div className="p-8 flex-1">
+              <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mb-6">
+                <Activity className="w-6 h-6" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Config Archaeology</h3>
+              <p className="text-gray-600 leading-relaxed">
+                Powered by Capi&apos;s neuro-symbolic graph memory (Cognee), Verto audits environment variables against historical commits and past production outages.
+              </p>
+            </div>
+          </div>
+
+          {/* Card 2: Missing Env */}
+          <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col translate-y-0 lg:translate-y-6">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}

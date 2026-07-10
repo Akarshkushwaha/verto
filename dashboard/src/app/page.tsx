@@ -188,7 +188,7 @@ export default function LandingPage() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
-              { icon: ShieldCheck, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Config Archaeology & Graph Memory', desc: 'Powered by Cognee neuro-symbolic graph memory, Verto audits .env variables against historical commits, PR discussions, and past outages—generating instant Danger Scores (0–100).' },
+              { icon: ShieldCheck, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Capi Config Archaeology & Graph Memory', desc: 'Powered by Capi & Cognee neuro-symbolic graph memory, Verto audits .env variables against historical commits, PR discussions, and past outages—generating instant Danger Scores (0–100).' },
               { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Verifies all referenced environment variables exist in your .env.example file.' },
               { icon: Database, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes.' },
               { icon: Zap, color: 'text-violet-600', bg: 'bg-violet-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that degrade performance.' },
