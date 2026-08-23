@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
+import { Analytics } from "@vercel/analytics/react";
 
 export const metadata: Metadata = {
   title: "Verto | Pre-deployment Checklist",
@@ -27,6 +28,7 @@ export default function RootLayout({
       <html lang="en" className="scroll-smooth">
         <body className="min-h-screen bg-gray-50 text-gray-900 antialiased selection:bg-blue-500/30">
           {children}
+          <Analytics />
         </body>
       </html>
     </ClerkProvider>
