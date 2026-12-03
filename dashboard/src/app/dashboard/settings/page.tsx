@@ -3,7 +3,20 @@
 import { Settings, Code, MessageSquare, Plus, CheckCircle2, Trash2, X, GitBranch, ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
+import { API_URL } from '@/lib/api';
 import Link from 'next/link';
+import { IncidentsPanel } from '@/components/IncidentsPanel';
+
+const CHECK_ENGINES = [
+  { id: 'env_var', name: 'Env Var Validator', desc: 'New env var references must exist in Vercel or .env.example.' },
+  { id: 'db_migration', name: 'Database Migration Classifier', desc: 'Flags destructive or table-locking schema changes.' },
+  { id: 'rollback', name: 'Rollback Plan Verifier', desc: 'New migrations must ship a working downgrade.' },
+  { id: 'performance', name: 'N+1 Query Detector', desc: 'Database calls inside loops, with an AI-suggested fix.' },
+  { id: 'config_archaeology', name: 'Config Archaeology', desc: 'Scores config changes using git history and recorded incidents.' },
+  { id: 'custom_rules', name: 'Custom Rules', desc: 'Your regex rules below.' },
+  { id: 'infra_diff', name: 'Infrastructure Diff Scanner', desc: 'Terraform, Docker, CI and deploy config changes.' },
+  { id: 'traffic_window', name: 'Deploy Window Check', desc: 'Warns on Friday evening and weekend merges.' },
+];
 
 const RECOMMENDED_RULES = [
   { name: 'No AWS Access Keys', regex_pattern: 'AKIA[0-9A-Z]{16}', failure_level: 'danger', desc: 'Blocks leaked AWS credentials' },
@@ -21,19 +34,15 @@ export default function SettingsPage() {
   const [isAddingRule, setIsAddingRule] = useState(false);
   const [isSavingEngine, setIsSavingEngine] = useState(false);
   const [engineSaved, setEngineSaved] = useState(false);
-  const [engineConfig, setEngineConfig] = useState([
-    { id: 'env_var', name: 'Environment Variable Validation', desc: 'Ensures secrets are not leaked or missing.', active: true },
-    { id: 'db_mig', name: 'Database Migration Classifier', desc: 'Flags risky schema changes and drops.', active: true },
-    { id: 'n1_query', name: 'N+1 Query Detector', desc: 'Scans for potential performance bottlenecks.', active: true },
-    { id: 'bundle_size', name: 'Bundle Size Impact', desc: 'Warns if PR significantly increases bundle size.', active: false }
-  ]);
+  const [disabledChecks, setDisabledChecks] = useState<string[]>([]);
 
   const [integrations, setIntegrations] = useState({
     slack_webhook_url: null as string | null,
     discord_webhook_url: null as string | null,
     vercel_access_token: null as string | null,
     vercel_project_id: null as string | null,
-    has_installation: false as boolean
+    has_installation: false as boolean,
+    installation_count: 0 as number
   });
   
   const [activeModal, setActiveModal] = useState<'slack' | 'discord' | 'vercel' | null>(null);
@@ -45,29 +54,26 @@ export default function SettingsPage() {
   });
   const [isSavingIntegration, setIsSavingIntegration] = useState(false);
 
-  useEffect(() => {
-    const savedConfig = localStorage.getItem('verto_engine_config');
-    if (savedConfig) {
-      try {
-        setEngineConfig(JSON.parse(savedConfig));
-      } catch (e) {}
-    }
-  }, []);
-
-  const handleToggleCheck = (index: number) => {
-    const newConfig = [...engineConfig];
-    newConfig[index].active = !newConfig[index].active;
-    setEngineConfig(newConfig);
+  const handleToggleCheck = (id: string) => {
+    setDisabledChecks((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]);
   };
 
-  const handleSaveEngine = () => {
+  const handleSaveEngine = async () => {
     setIsSavingEngine(true);
-    localStorage.setItem('verto_engine_config', JSON.stringify(engineConfig));
-    setTimeout(() => {
+    try {
+      const token = await getToken();
+      const res = await fetch(`${API_URL}/api/check-config`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ disabled_checks: disabledChecks }),
+      });
+      if (res.ok) {
+        setEngineSaved(true);
+        setTimeout(() => setEngineSaved(false), 2000);
+      }
+    } finally {
       setIsSavingEngine(false);
-      setEngineSaved(true);
-      setTimeout(() => setEngineSaved(false), 2000);
-    }, 800);
+    }
   };
 
   useEffect(() => {
@@ -75,8 +81,7 @@ export default function SettingsPage() {
       try {
         const token = await getToken();
         const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const [statsRes, rulesRes, integRes] = await Promise.all([
+                const [statsRes, rulesRes, integRes] = await Promise.all([
           fetch(`${API_URL}/api/stats`, { headers }),
           fetch(`${API_URL}/api/rules`, { headers }),
           fetch(`${API_URL}/api/integrations`, { headers })
@@ -86,6 +91,7 @@ export default function SettingsPage() {
         if (integRes.ok) {
           const data = await integRes.json();
           setIntegrations(data);
+          setDisabledChecks(data.disabled_checks || []);
           setIntegrationForm({
             slack_webhook_url: data.slack_webhook_url || '',
             discord_webhook_url: data.discord_webhook_url || '',
@@ -104,8 +110,7 @@ export default function SettingsPage() {
     try {
       const token = await getToken();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      
+            
       const payload: any = {};
       if (activeModal === 'slack') payload.slack_webhook_url = integrationForm.slack_webhook_url;
       if (activeModal === 'discord') payload.discord_webhook_url = integrationForm.discord_webhook_url;
@@ -137,8 +142,7 @@ export default function SettingsPage() {
     try {
       const token = await getToken();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_URL}/api/rules`, {
+            const res = await fetch(`${API_URL}/api/rules`, {
         method: 'POST',
         headers,
         body: JSON.stringify(newRule)
@@ -158,8 +162,7 @@ export default function SettingsPage() {
     try {
       const token = await getToken();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' };
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      
+            
       const { desc, ...payload } = ruleTemplate;
       
       const res = await fetch(`${API_URL}/api/rules`, {
@@ -186,8 +189,7 @@ export default function SettingsPage() {
     try {
       const token = await getToken();
       const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-      const res = await fetch(`${API_URL}/api/rules/${id}`, { method: 'DELETE', headers });
+            const res = await fetch(`${API_URL}/api/rules/${id}`, { method: 'DELETE', headers });
       if (res.ok) {
         setRules(rules.filter(r => r.id !== id));
       }
@@ -312,7 +314,7 @@ export default function SettingsPage() {
                         Connected
                       </span>
                     </h3>
-                    <p className="text-xs text-gray-500 mt-0.5">Automated PR checks active on 1 repository</p>
+                    <p className="text-xs text-gray-500 mt-0.5">{integrations.has_installation ? `Linked installations: ${integrations.installation_count}` : 'Not linked yet'}</p>
                   </div>
                 </div>
                 <a 
@@ -410,21 +412,23 @@ export default function SettingsPage() {
           {/* Check Engine Config */}
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
             <h2 className="text-sm font-semibold text-gray-900 mb-1">Check Engine Config</h2>
-            <p className="text-xs text-gray-500 mb-5">Customize which AI checks run on your pull requests.</p>
+            <p className="text-xs text-gray-500 mb-5">Choose which check engines run on your pull requests.</p>
             
             <div className="space-y-1">
-              {engineConfig.map((check, i) => (
-                <div key={i} className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+              {CHECK_ENGINES.map((check) => (
+                <div key={check.id} className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg transition-colors">
                   <div className="mt-0.5">
-                    <input 
-                      type="checkbox" 
-                      checked={check.active}
-                      onChange={() => handleToggleCheck(i)}
-                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer" 
+                    <input
+                      id={`check-${check.id}`}
+                      type="checkbox"
+                      checked={!disabledChecks.includes(check.id)}
+                      onChange={() => handleToggleCheck(check.id)}
+                      disabled={!integrations.has_installation}
+                      className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500/30 cursor-pointer"
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-gray-900 cursor-pointer" onClick={() => handleToggleCheck(i)}>{check.name}</label>
+                    <label htmlFor={`check-${check.id}`} className="text-sm font-medium text-gray-900 cursor-pointer">{check.name}</label>
                     <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{check.desc}</p>
                   </div>
                 </div>
@@ -434,7 +438,7 @@ export default function SettingsPage() {
             <div className="mt-6 pt-5 border-t border-gray-100">
               <button 
                 onClick={handleSaveEngine}
-                disabled={isSavingEngine || engineSaved}
+                disabled={isSavingEngine || engineSaved || !integrations.has_installation}
                 className="btn-primary flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSavingEngine ? (
@@ -498,7 +502,7 @@ export default function SettingsPage() {
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">Failure Level</label>
                   <select value={newRule.failure_level} onChange={e => setNewRule({...newRule, failure_level: e.target.value})} className="w-full text-sm bg-white border border-gray-300 text-gray-900 rounded-lg shadow-sm focus:border-blue-500 focus:ring-blue-500/20 px-3 py-2">
-                    <option value="danger">Danger (Blocks merge)</option>
+                    <option value="danger">Danger (fails the Verto status check)</option>
                     <option value="caution">Caution (Warns only)</option>
                   </select>
                 </div>
@@ -587,8 +591,8 @@ export default function SettingsPage() {
                   TODO\b
                 </code>
                 <div className="text-xs mt-3 text-blue-700 space-y-1">
-                  <p><strong>Danger level:</strong> Blocks the PR from being merged.</p>
-                  <p><strong>Caution level:</strong> Shows a warning but allows the merge.</p>
+                  <p><strong>Danger level:</strong> Fails the Verto commit status. Make it a required check in branch protection to block merges.</p>
+                  <p><strong>Caution level:</strong> Reported as a warning; the status still passes.</p>
                 </div>
               </div>
               <p className="text-xs">
@@ -601,18 +605,13 @@ export default function SettingsPage() {
         {/* Side Info Column */}
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-              <h3 className="text-sm font-semibold text-gray-900">Usage: Pro Plan</h3>
+              <h3 className="text-sm font-semibold text-gray-900">Activity</h3>
             </div>
-            <div className="w-full bg-gray-100 rounded-full h-2 mb-3">
-              <div className="bg-gradient-to-r from-blue-500 to-blue-400 h-2 rounded-full transition-all duration-1000 ease-out" style={{ width: `${Math.min((stats.total_checks / 10000) * 100, 100)}%` }}></div>
-            </div>
-            <div className="flex justify-between items-center text-xs text-gray-500 font-medium">
-              <span>{stats.total_checks.toLocaleString()} checks used</span>
-              <span>10,000 limit</span>
-            </div>
+            <p className="text-xs text-gray-500">{stats.total_checks.toLocaleString()} pull request checks run so far.</p>
           </div>
+          <IncidentsPanel enabled={integrations.has_installation} />
         </div>
 
       </div>

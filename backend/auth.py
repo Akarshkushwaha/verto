@@ -1,45 +1,51 @@
 import os
+from functools import lru_cache
+
 import jwt
-from jwt import PyJWKClient
 from fastapi import HTTPException, Security
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWKClient
 
 security = HTTPBearer()
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)):
-    """
-    Verifies the Clerk JWT token. 
-    Requires either CLERK_PEM_PUBLIC_KEY or CLERK_JWKS_URL in the environment.
-    """
+
+@lru_cache(maxsize=1)
+def _jwks_client(url: str) -> PyJWKClient:
+    # One client per process: it caches Clerk's signing keys instead of
+    # downloading the JWKS document on every request.
+    return PyJWKClient(url, cache_keys=True, lifespan=3600)
+
+
+def _authorized_parties() -> list[str]:
+    raw = os.environ.get("CLERK_AUTHORIZED_PARTIES", "")
+    return [p.strip() for p in raw.split(",") if p.strip()]
+
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Security(security)) -> dict:
+    """Verify a Clerk session JWT (RS256) and return its claims. `sub` is the Clerk user id."""
     token = credentials.credentials
-    
     pem_key = os.environ.get("CLERK_PEM_PUBLIC_KEY")
     jwks_url = os.environ.get("CLERK_JWKS_URL")
-    
+
     if not pem_key and not jwks_url:
-        raise HTTPException(status_code=500, detail="Server authentication not configured properly")
+        raise HTTPException(status_code=500, detail="Server authentication not configured")
 
     try:
         if pem_key:
-            # Replace escaped newlines if passed via env var
-            pem_key = pem_key.replace("\\n", "\n")
-            decoded = jwt.decode(token, pem_key, algorithms=["RS256"], options={"verify_audience": False})
-            return decoded
-            
-        if jwks_url:
-            jwks_client = PyJWKClient(jwks_url)
-            signing_key = jwks_client.get_signing_key_from_jwt(token)
-            decoded = jwt.decode(
-                token,
-                signing_key.key,
-                algorithms=["RS256"],
-                options={"verify_audience": False}
-            )
-            return decoded
-            
+            key = pem_key.replace("\\n", "\n")
+        else:
+            key = _jwks_client(jwks_url).get_signing_key_from_jwt(token).key
+
+        # Clerk session tokens have no `aud`; they carry `azp` (the origin that requested them).
+        claims = jwt.decode(token, key, algorithms=["RS256"], options={"verify_aud": False}, leeway=10)
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token has expired")
-    except jwt.InvalidTokenError as e:
+    except Exception:
         raise HTTPException(status_code=401, detail="Invalid authentication token")
-    except Exception as e:
-        raise HTTPException(status_code=401, detail="Authentication failed")
+
+    parties = _authorized_parties()
+    if parties and claims.get("azp") and claims["azp"] not in parties:
+        raise HTTPException(status_code=401, detail="Token issued for an unknown origin")
+    if not claims.get("sub"):
+        raise HTTPException(status_code=401, detail="Token has no subject")
+    return claims

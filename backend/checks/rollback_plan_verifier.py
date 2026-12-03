@@ -1,47 +1,46 @@
-from typing import Dict, Any
-from .base import BaseCheck, CheckResult
 import re
+from typing import Any, Dict
+
+from .base import BaseCheck, CheckResult
+from .db_migration_check import MIGRATION_PATH_RE
+
+# A "down" path that actually does something (not just `pass`).
+DOWN_DEFINITION_RE = re.compile(
+    r"def\s+downgrade\s*\(|def\s+down\s*\(|exports\.down\s*=|async\s+down\s*\(|public\s+function\s+down\s*\(|--\s*\+migrate\s+Down",
+    re.I,
+)
+EMPTY_PY_DOWN_RE = re.compile(r"def\s+(downgrade|down)\s*\([^)]*\)[^:]*:\s*(\"\"\".*?\"\"\"\s*)?pass\b", re.S)
+
 
 class RollbackPlanVerifier(BaseCheck):
+    """Every new migration must ship with a working rollback (down) path."""
+    id = "rollback"
+
     @property
     def name(self) -> str:
         return "Rollback Plan Verifier"
 
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        # Mock implementation for week 1
-        # Checks if PR contains DB migrations and if a down() or rollback equivalent exists
-        
-        diff_text = pr_data.get("diff", "")
-        filenames = pr_data.get("filenames", [])
-        
-        has_migrations = any("migration" in f.lower() for f in filenames)
-        
-        if has_migrations:
-            # Check for down migration
-            # Simplistic check
-            has_down_migration = "def down()" in diff_text or "DROP" in diff_text or "DOWN" in diff_text
-            
-            if not has_down_migration:
-                return CheckResult(
-                    check_name=self.name,
-                    status="caution",
-                    finding="Migration detected but no explicit rollback (down) function found.",
-                    recommendation="Ensure the schema change can be safely rolled back or write a down() migration.",
-                    raw_data={"has_migrations": True, "has_down_migration": False}
-                )
-            
-            return CheckResult(
-                check_name=self.name,
-                status="safe",
-                finding="Rollback path detected for database migration.",
-                recommendation="No action needed.",
-                raw_data={"has_migrations": True, "has_down_migration": True}
-            )
-            
-        return CheckResult(
-            check_name=self.name,
-            status="safe",
-            finding="No DB migrations detected. Standard code rollback should be safe.",
-            recommendation="No action needed.",
-            raw_data={"has_migrations": False}
-        )
+        migrations = [f for f in pr_data.get("files", [])
+                      if f.get("status") == "added" and MIGRATION_PATH_RE.search(f["filename"])]
+        if not migrations:
+            return self.result("safe", "No new migrations; a normal code rollback is enough.")
+
+        filenames = {f["filename"] for f in pr_data.get("files", [])}
+        missing = []
+        for f in migrations:
+            name = f["filename"]
+            # Tools like golang-migrate / dbmate use paired *.up.sql / *.down.sql files.
+            if name.endswith(".up.sql") and name.replace(".up.sql", ".down.sql") in filenames:
+                continue
+            body = "\n".join(line[1:] for line in (f.get("patch") or "").splitlines() if line.startswith("+"))
+            if not DOWN_DEFINITION_RE.search(body) or EMPTY_PY_DOWN_RE.search(body):
+                missing.append(name)
+
+        if missing:
+            return self.result(
+                "caution",
+                f"{len(missing)} migration(s) have no working rollback: {', '.join(missing[:3])}.",
+                "Implement downgrade()/down so the release can be reverted without manual SQL.",
+                missing_rollback=missing)
+        return self.result("safe", f"All {len(migrations)} new migration(s) define a rollback path.")

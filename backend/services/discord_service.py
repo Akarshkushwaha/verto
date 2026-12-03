@@ -1,6 +1,11 @@
-import httpx
+import logging
 import os
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
+import httpx
+
+logger = logging.getLogger("verto.notify")
+
 
 class DiscordService:
     def __init__(self, webhook_url: str = None):
@@ -8,7 +13,6 @@ class DiscordService:
 
     async def send_notification(self, pr_info: Dict[str, str], check_results: List[Dict[str, Any]], groq_summary: Dict[str, Any]):
         if not self.webhook_url:
-            print("Warning: DISCORD_WEBHOOK_URL not configured. Skipping Discord notification.")
             return
 
         status_emoji = {
@@ -17,12 +21,6 @@ class DiscordService:
             "DANGER": "🔴"
         }.get(groq_summary.get("status", "CAUTION"), "⚠️")
 
-        # Format according to blueprint:
-        # 🚦 **VERTO — api-service v2.5.0**
-        # PR #247 · Confidence: **61/100** · ⚠️ CAUTION
-        # 
-        # ✅ Env vars — All 12 present
-        # ...
         
         header = f"🚦 **VERTO — {pr_info.get('repo_name')} {pr_info.get('version', '')}**\n"
         meta = f"PR #{pr_info.get('pr_number')} · Confidence: **{groq_summary.get('confidence_score')}/100** · {status_emoji} {groq_summary.get('status')}\n"
@@ -44,9 +42,9 @@ class DiscordService:
             "content": content
         }
 
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=10) as client:
             try:
                 response = await client.post(self.webhook_url, json=payload)
                 response.raise_for_status()
             except Exception as e:
-                print(f"Failed to send Discord notification: {e}")
+                logger.warning("Failed to send Discord notification: %s", e)

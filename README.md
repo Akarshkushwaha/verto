@@ -1,158 +1,145 @@
-# 🚀 Verto: Agentic Deployment Infrastructure
+# Verto: pre-deployment checks for pull requests
 
+Verto is a GitHub App that reviews every pull request for the kinds of change that break production but slip through code review: missing environment variables, destructive database migrations, config values that caused outages before, and N+1 queries. It posts the result as a commit status and a PR comment. For N+1 queries it also suggests a fix that the author can apply with one click.
 
-**Verto** is an automated, agentic pre-deployment safety guardrail for modern engineering teams. 
-
-It acts as a native GitHub App that intercepts your Pull Requests and runs a battery of highly specific Check Engines to detect high-risk infrastructure changes (like N+1 queries, dropped databases, or missing environment variables). 
-
-**But Verto goes further than passive code review.** When a vulnerability is found, Verto acts as an **Agentic Auto-Fixer**—using Llama 3.1 via Groq to completely rewrite the problematic code and seamlessly pushing the optimized fix back to your GitHub Pull Request as a one-click commit suggestion.
-
-### 🔗 Live Environments
-- **Frontend Dashboard:** [https://verto-phi.vercel.app](https://verto-phi.vercel.app)
-- **GitHub App:** [Verto Deploy Checker](https://github.com/apps/verto-deploy-checker)
+- **Dashboard:** https://verto-phi.vercel.app
+- **GitHub App:** https://github.com/apps/verto-deploy-checker
 
 ---
 
-## 📖 Table of Contents
-- [Features](#-features)
-- [System Architecture](#-system-architecture)
-- [Getting Started Locally](#-getting-started-locally)
-- [Open Source & Community](#-open-source--community)
-- [License](#-license)
+## What it checks
+
+| Engine | What it looks at | Result |
+|---|---|---|
+| **Env Var Validator** | New `process.env.X`, `os.getenv("X")`, `import.meta.env.X` references in added lines | Danger if the variable is missing from the Vercel production environment (when connected) or the repo's `.env.example` |
+| **Database Migration Classifier** | Added lines in migration files and `.sql` | Danger for `DROP TABLE/COLUMN`, `TRUNCATE`, unbounded `DELETE`, `NOT NULL` without default, renames. Caution for non-concurrent index builds and column type changes |
+| **Rollback Plan Verifier** | New migration files | Caution if there is no working `downgrade()` / `down` (an empty `pass` doesn't count) |
+| **Performance & N+1 Queries** | Loops in Python (indentation) and JS/TS (brace depth) | Danger if an ORM/DB call runs inside the loop body. Triggers the auto-fixer |
+| **Config Archaeology** | `KEY=value` changes in `.env*`, YAML, TOML, INI and settings files | 0–100 danger score from incidents your team recorded, git history of the key, and recorded safe ranges |
+| **Custom Rules** | Your own regex rules, run against added lines | Danger or caution, as you configure |
+| **Infrastructure Diff Scanner** | Terraform, CDK, k8s, Docker, CI workflows, deploy config | Caution: needs an ops review |
+| **Deploy Window Check** | Current time in the team's timezone | Caution on Friday evenings and weekends |
+
+Every engine can be switched on or off per installation from the dashboard.
+
+### Config Archaeology
+When a PR changes a config value, Verto asks: *what happened the last time this key changed?*
+
+1. **Incident memory.** From the dashboard (or `POST /api/incidents`), the team records an incident against a key, e.g. `DB_POOL_SIZE`, P1, "pool of 20 exhausted DB memory", safe range 5–15.
+2. **Git provenance.** Verto reads recent commits to that file through the GitHub API and shows who changed the key last, and why.
+3. **Score.**
+   - Base 10.
+   - Plus a weight for each linked incident (P0 45, P1 35, P2 20, P3 10), which halves every 180 days.
+   - Plus 20 if the key is removed, and plus 10 if it is changed often.
+   - A value outside a recorded safe range scores at least 85.
+   - 70 or more is **danger**; 40 or more is **caution**.
+
+The score is a plain formula, so every number in a PR comment can be explained. Values of secret-looking keys are redacted before they are stored or sent anywhere.
+
+### Verdict and AI
+The verdict is deterministic:
+- Any danger result means DANGER, with a score of 40 or less.
+- Otherwise any caution result means CAUTION.
+- Otherwise SAFE.
+
+The LLM (Llama 3.3 70B on Groq) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
 
 ---
 
-## ✨ Features
-
-- **🤖 Agentic Auto-Fixer**: When Verto catches a performance issue (like an N+1 query), it automatically rewrites the code using eager loading and posts a ````suggestion```` directly on the PR. Developers can fix complex infrastructure bugs with a single click.
-- **Zero-Config Setup**: Get up and running in under 2 minutes. Install the Verto GitHub App on your repository, and it automatically starts reviewing pull requests—no YAML configuration or CI changes needed.
-- **AI-Powered Check Engines**:
-  - 🧠 **Config Archaeology & Graph Memory**: Powered by neuro-symbolic graph memory (Cognee), Verto audits environment variables against historical Git commits, PR discussions, and past production outages, generating instant Danger Scores (0–100) and safe operating boundaries. Supports both Open Source local embedded inference and Cognee Cloud API.
-  - 🚨 **Self-Improving Negative Feedback Loop**: When a production outage occurs, submitting an incident report via `/api/incidents` feeds negative feedback directly back into Cognee's graph memory (`await cognee.remember(...)`), permanently increasing the danger score for that variable so no engineer repeats the mistake.
-  - ⚡ **Performance Checks**: Catches N+1 query patterns and inefficient loops that could silently degrade your application's performance.
-  - 🔐 **Environment Variable Validator**: Pulls live environment variables directly from the **Vercel API** and cross-references them against the PR diff to ensure no secrets are leaked or missing.
-  - 💾 **Database Migration Classifier**: Scans the git diff for dangerous database operations (e.g., `DROP TABLE`, `DELETE`, changing primary keys) in migration files.
-  - 🛠️ **Custom Rule Builder**: Define your own regex-based deployment rules (e.g., blocking `console.log` or AWS keys). Verto scans every PR for your custom patterns.
-- **Premium Light-Mode Dashboard**: A beautifully designed, Vercel-inspired Next.js dashboard to visualize deployment safety, manage custom rules, and configure cloud integrations.
-- **Enterprise-Grade Security**: The dashboard and the FastAPI backend are completely secured using **Clerk JWT Authentication**. Only authorized users can access the API or view the deployment history.
-- **ChatOps Notifications**: Sends intelligent, LLM-generated summaries of the PR's safety directly to your Slack and Discord channels.
-
----
-
-## 🏗️ System Architecture
-
-Verto is designed as an asynchronous, event-driven platform. When a developer opens a Pull Request, Verto orchestrates a complex pipeline of code analysis, external API syncing, Agentic auto-fixing, and ChatOps notifications in seconds.
+## Architecture
 
 ```mermaid
 sequenceDiagram
     participant Dev as Developer
     participant GH as GitHub
-    participant Verto as FastAPI Backend
-    participant Engines as Check Engines
-    participant LLM as Groq (LLaMA 3)
-    participant DB as Neon DB (Postgres)
+    participant API as Verto API (FastAPI)
+    participant Checks as Check engines
+    participant DB as Postgres (Neon)
+    participant LLM as Groq
 
-    Dev->>GH: Opens Pull Request
-    GH->>Verto: Webhook (pull_request opened)
-    Verto->>GH: Mark Commit Status as "Pending"
-    
-    par Run Check Engines
-        Verto->>Engines: Dispatch PR Diff
-        Engines->>DB: Fetch Active Custom Rules
-        Engines-->>Verto: Return pass/fail results
+    Dev->>GH: open / push to PR
+    GH->>API: webhook (HMAC-signed)
+    API->>API: verify signature
+    API->>GH: commit status: pending
+    API-->>GH: 202 Accepted (work continues in background)
+    API->>DB: insert run (idempotent per commit)
+    API->>GH: fetch PR files + patches
+    par all engines run concurrently, each with a timeout
+        Checks->>GH: .env.example, git history of config keys
+        Checks->>DB: custom rules, incidents
     end
-    
-    opt If Issue is Auto-Fixable (e.g., N+1 Query)
-        Verto->>GH: Download Raw Source File
-        Verto->>LLM: Prompt Agent to rewrite code
-        LLM-->>Verto: Return optimized code snippet
-        Verto->>GH: Post Inline PR Suggestion
+    API->>API: deterministic verdict + score
+    API->>LLM: summary
+    API->>DB: save results
+    API->>GH: commit status success/failure + PR comment (edited in place)
+    opt N+1 found
+        API->>LLM: rewrite flagged lines
+        API->>GH: multi-line suggestion on the PR
     end
-
-    Verto->>DB: Persist Check Results
-    Verto->>LLM: Send results for overall AI Summarization
-    LLM-->>Verto: Return Confidence Score & Summary
-    
-    Verto->>GH: Post PR Comment & Update Commit Status
+    API->>API: Slack / Discord notifications
 ```
 
-### Component Breakdown
+**Components**
+- `backend/main.py`: the HTTP API (webhook, dashboard endpoints). Auth uses Clerk JWTs (RS256, with the signing keys cached from JWKS). Rate limiting uses slowapi.
+- `backend/pipeline.py`: the PR analysis pipeline, run as a background task after the webhook returns.
+- `backend/checks/`: one class per engine, all behind a `BaseCheck` interface. `CheckRunner` runs the engines concurrently with `asyncio.gather`, gives each a timeout, and turns a crash into a caution result.
+- `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), Groq, Slack and Discord.
+- `dashboard/`: a Next.js App Router app with Clerk. It shows history, settings, custom rules, incident memory and per-check toggles.
 
-1. **Frontend (Dashboard)**
-   - Built with **Next.js App Router** and **Tailwind CSS**.
-   - Secured by **Clerk** authentication.
-   - Provides a real-time interface to view deployment history and manage Custom Rules.
+**Data model** (Postgres, migrations with Alembic)
+- `user_installations`: Clerk user ↔ GitHub installation, integration settings, disabled checks. The Vercel token is Fernet-encrypted.
+- `deploy_checks`: one row per analysed commit, with status, confidence score and summary.
+- `check_results`: one row per engine per run, with the finding, recommendation and raw data as JSON.
+- `custom_rules`, `incidents`: scoped to an installation.
 
-2. **Backend (API & Webhooks)**
-   - Built with **FastAPI** for high-performance, asynchronous webhook processing.
-   - Secured via a custom `auth.py` dependency that verifies Clerk JWTs natively.
-   - Listens to GitHub App webhooks and verifies cryptographic signatures.
-
-3. **Check Engines & Agentic Workflows**
-   - A modular architecture (`checks/base.py`) allowing developers to plug in new engines.
-   - The **ConfigArchaeologyCheck** engine queries **Cognee neuro-symbolic graph memory** to audit environment variables against historical commits, PR discussions, and production outages—calculating Danger Scores and Safe Operating Boundaries.
-   - The **PerformanceCheck** engine identifies specific lines of code that need fixing and triggers the `agentic_fix_code` workflow to automatically patch the repository.
-
-4. **AI, Graph Memory & Persistence**
-   - **Cognee 1.2.2** provides dual-mode vector and relational graph memory (Open Source local embedded inference & Cognee Cloud API) for deep config provenance tracking and self-improving negative feedback loops (`/api/incidents`).
-   - **Groq API (LLaMA 3.3 / 3.1)** powers the code rewriting engine, Cognee graph reasoning, and human-readable summary generation.
-   - **Neon Serverless Postgres** stores all historical check data, PR metadata, and team configurations.
+**Security**
+- **Webhooks:** checked with HMAC-SHA256 using a constant-time comparison.
+- **Data isolation:** every dashboard query is scoped to the caller's linked installations. When a user tries to touch another tenant's object, the API returns 404 rather than 403, so object IDs can't be probed.
+- **Installation linking:** linking is verified through GitHub OAuth (when configured), so no one can claim someone else's installation.
+- **Custom rules:** user regexes run with a timeout to prevent ReDoS.
+- **Notification URLs:** Slack and Discord webhook URLs are restricted to an allow-list of hosts to prevent SSRF.
 
 ---
 
-## 🚀 Getting Started Locally
+## Running locally
 
-We've made it as simple as possible to run Verto locally. 
+**Prerequisites:**
+- Python 3.11+
+- Node.js 20+
+- Postgres (optional, since SQLite works for development)
+- A GitHub App (permissions: Pull requests R/W, Commit statuses R/W, Contents R; events: Pull request, Installation)
 
-### Prerequisites
-- Python 3.10+
-- Node.js 18+
-- PostgreSQL database (Neon recommended)
-- GitHub App credentials
-- Groq API Key
-- Clerk API Keys (`CLERK_JWKS_URL`)
-
-### Backend Setup
+### Backend
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-# Set up your environment variables
-cp .env.example .env
-
-# Run database migrations
+source venv/bin/activate          # Windows: venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env              # fill in the values
 alembic upgrade head
-
-# Start the server
-uvicorn main:app --reload
+uvicorn main:app --reload --proxy-headers
+pytest                            # 30 tests: engines, scoring, API isolation
 ```
 
-### Frontend Setup
+To receive webhooks locally, expose port 8000 (e.g. `ngrok http 8000`) and set the GitHub App webhook URL to `https://<tunnel>/webhooks/github`.
+
+### Dashboard
 ```bash
 cd dashboard
 npm install
-
-# Set up Clerk and API environment variables
 cp .env.example .env.local
-
-# Start the dashboard
 npm run dev
 ```
 
 ---
 
-## 🤝 Open Source & Community
+## Known limitations
+- Background work uses FastAPI `BackgroundTasks`, which runs in the API process. If the process restarts mid-analysis, that run is lost and the commit stays "pending" until the next push. A durable queue (Redis + RQ/Celery, or SQS) is the next step at higher volume.
+- The detectors are pattern based (regex plus indentation/brace scoping), not full AST or data-flow analysis. They favour precision on common ORMs over complete coverage.
+- The idempotency check is check-then-insert. Two webhook deliveries arriving at the same instant could both run. A unique index on `(installation_id, repo_name, commit_sha)` would close that gap.
 
-Verto is an open-source project and we actively welcome contributions from the community! Whether you are fixing a bug, adding a new Check Engine, or improving our documentation, your help is appreciated.
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Please see our [Contributing Guidelines](CONTRIBUTING.md) for details on how to set up your environment, our branching strategy, and how to submit a Pull Request.
-
-By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
-
----
-
-## ⚖️ License
-
-This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
+## License
+MIT. See [LICENSE](LICENSE).

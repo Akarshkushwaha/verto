@@ -58,7 +58,7 @@ docs(readme): update getting started instructions
    ```
 3. Open a Pull Request against the `main` branch of the `Akarshkushwaha/verto` repository.
 4. Provide a clear description of the problem you are solving and your solution.
-5. Wait for a maintainer (or Verto's own AI agent!) to review your PR.
+5. Wait for a maintainer to review your PR. Verto also runs its own checks on it.
 
 ## Local Development
 
@@ -69,10 +69,11 @@ Verto consists of a **FastAPI backend** and a **Next.js dashboard**.
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 alembic upgrade head
 uvicorn main:app --reload
+pytest   # run before opening a PR
 ```
 
 ### Frontend (Next.js)

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, XCircle, Activity, ChevronRight, GitPullRequest, TrendingUp, Clock, CheckCircle2, ExternalLink, BarChart3, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useUser, useAuth } from '@clerk/nextjs';
+import { API_URL } from '@/lib/api';
 
 export default function Dashboard() {
   const { user } = useUser();
@@ -25,7 +26,6 @@ export default function Dashboard() {
       try {
         const token = await getToken();
         const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         const [statsRes, checksRes] = await Promise.all([
           fetch(`${API_URL}/api/stats`, { headers }),
           fetch(`${API_URL}/api/checks`, { headers })

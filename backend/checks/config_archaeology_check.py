@@ -1,260 +1,200 @@
-from typing import Dict, Any, List
-from .base import BaseCheck, CheckResult
-import re
-import os
+"""Config Archaeology: "why is this value what it is, and what broke last time it changed?"
 
-def init_cognee_prod():
-    """
-    Configures Cognee for production in either Open Source mode (default) or Cognee Cloud API mode.
-    - Open Source: Uses local embedded SQLite/vector stores with Verto's Groq API key and FastEmbed.
-    - Cloud API: Uses Cognee Cloud when COGNEE_MODE=cloud or COGNEE_API_KEY is present.
-    """
-    mode = os.getenv("COGNEE_MODE", "open_source").lower()
-    
-    if mode == "cloud" or os.getenv("COGNEE_API_KEY"):
-        # Cognee Cloud API mode
-        if not os.getenv("COGNEE_API_URL"):
-            os.environ["COGNEE_API_URL"] = "https://api.cognee.ai"
-        print("☁️ Cognee initialized in Cloud API mode.")
-    else:
-        # Default Open Source mode: remove any cloud URLs so it uses local embedded stores
-        if "COGNEE_API_URL" in os.environ:
-            del os.environ["COGNEE_API_URL"]
-            
-        groq_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
-        if groq_key:
-            os.environ["GROQ_API_KEY"] = groq_key
-            os.environ["LLM_API_KEY"] = groq_key
-            os.environ["LLM_PROVIDER"] = os.getenv("LLM_PROVIDER", "custom")
-            os.environ["LLM_MODEL"] = os.getenv("LLM_MODEL", "groq/llama-3.3-70b-versatile")
-            os.environ["LLM_ENDPOINT"] = os.getenv("LLM_ENDPOINT", "https://api.groq.com/openai/v1")
-        
-        os.environ["EMBEDDING_PROVIDER"] = os.getenv("EMBEDDING_PROVIDER", "fastembed")
-        os.environ["EMBEDDING_MODEL"] = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-        os.environ["EMBEDDING_DIMENSIONS"] = str(os.getenv("EMBEDDING_DIMENSIONS", "384"))
-        
-    os.environ["COGNEE_SKIP_CONNECTION_TEST"] = "true"
-    os.environ["LITELLM_MAX_RETRIES"] = "0"
-    os.environ["NUM_RETRIES"] = "0"
-    os.environ["MAX_RETRIES"] = "0"
+For every config key the PR changes, the engine combines three real signals:
+  1. Git provenance - previous commits to the same file that touched the key (GitHub API).
+  2. Incident memory - incidents the team recorded against the key (Postgres, POST /api/incidents).
+  3. Safe operating bounds - min/max recorded with an incident; a new value outside them is a breach.
+
+The danger score is a deterministic, explainable formula (see `score_key`), not an LLM guess.
+"""
+import asyncio
+import datetime
+import re
+from dataclasses import dataclass, field
+from typing import Any, Dict, Optional
+
+from db import SessionLocal
+from models import Incident
+
+from .base import BaseCheck, CheckResult
+from .diff_utils import added_lines, removed_lines
+
+CONFIG_FILE_RE = re.compile(
+    r"(^|/)\.env(\.[\w-]+)?$|\.(ini|cfg|conf|toml|ya?ml|properties)$|(^|/)config/|(^|/)settings\.py$", re.I)
+KEY_VALUE_RE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]{2,})\s*[=:]\s*(.*?)\s*$")
+
+SEVERITY_WEIGHT = {"P0": 45, "P1": 35, "P2": 20, "P3": 10}
+HALF_LIFE_DAYS = 180       # an incident's weight halves every 6 months
+BASE_SCORE = 10            # any change to config carries a little risk
+REMOVED_KEY_SCORE = 20     # deleting a key breaks code that still reads it
+CHURN_THRESHOLD, CHURN_SCORE = 3, 10   # keys that keep being changed are unstable
+BREACH_SCORE = 85
+DANGER_AT, CAUTION_AT = 70, 40
+MAX_KEYS = 10              # bound GitHub API usage per PR
+SECRET_KEY_RE = re.compile(r"SECRET|TOKEN|PASSWORD|PASSWD|PRIVATE|CREDENTIAL|API_KEY|_KEY$|DSN|DATABASE_URL", re.I)
+
+
+def display_value(key: str, value: Optional[str]) -> Optional[str]:
+    """Values are stored in check results and sent to the LLM: never let a secret through.
+    Only short numeric/boolean-ish values of non-secret keys are shown verbatim."""
+    if value is None:
+        return None
+    if SECRET_KEY_RE.search(key) or len(value) > 40 or not re.fullmatch(r"[\w.\-:/ ]*", value):
+        return "<redacted>"
+    return value
+
+
+@dataclass
+class ConfigChange:
+    filename: str
+    key: str
+    old: Optional[str]
+    new: Optional[str]
+
+    @property
+    def kind(self) -> str:
+        if self.old is None:
+            return "added"
+        return "removed" if self.new is None else "modified"
+
+
+@dataclass
+class KeyAudit:
+    change: ConfigChange
+    score: int
+    level: str
+    reasons: list[str] = field(default_factory=list)
+    provenance: list[str] = field(default_factory=list)
+    safe_range: Optional[str] = None
+
+
+def _clean(value: str) -> str:
+    return value.split(" #")[0].strip().strip("'\"")
+
+
+def extract_config_changes(files: list[dict]) -> list[ConfigChange]:
+    changes = []
+    for f in files:
+        if not CONFIG_FILE_RE.search(f["filename"]):
+            continue
+        new_vals = {}
+        for line in added_lines(f.get("patch")):
+            m = KEY_VALUE_RE.match(line.text)
+            if m:
+                new_vals[m.group(1)] = _clean(m.group(2))
+        old_vals = {}
+        for text in removed_lines(f.get("patch")):
+            m = KEY_VALUE_RE.match(text)
+            if m:
+                old_vals[m.group(1)] = _clean(m.group(2))
+        for key in sorted(set(new_vals) | set(old_vals)):
+            old, new = old_vals.get(key), new_vals.get(key)
+            if old != new:
+                changes.append(ConfigChange(f["filename"], key, old, new))
+    return changes
+
+
+def _to_float(value: Optional[str]) -> Optional[float]:
+    try:
+        return float(value) if value is not None else None
+    except ValueError:
+        return None
+
+
+def score_key(change: ConfigChange, incidents: list[dict], history: list[dict],
+              now: Optional[datetime.datetime] = None) -> KeyAudit:
+    now = now or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    score, reasons = float(BASE_SCORE), []
+
+    if change.kind == "removed":
+        score += REMOVED_KEY_SCORE
+        reasons.append(f"`{change.key}` is removed; any code still reading it will get an empty value.")
+
+    for inc in incidents:
+        age_days = max((now - inc["created_at"]).days, 0)
+        weight = SEVERITY_WEIGHT.get(inc["severity"], 10) * 0.5 ** (age_days / HALF_LIFE_DAYS)
+        score += weight
+        reasons.append(f"Linked to a {inc['severity']} incident {age_days}d ago: {inc.get('notes') or 'no notes'}")
+
+    if len(history) >= CHURN_THRESHOLD:
+        score += CHURN_SCORE
+        reasons.append(f"Changed {len(history)} times recently; frequently-tuned values are fragile.")
+
+    safe_range = None
+    bounded = next((i for i in incidents if i.get("safe_min") is not None or i.get("safe_max") is not None), None)
+    if bounded:
+        lo, hi = bounded.get("safe_min"), bounded.get("safe_max")
+        safe_range = f"{lo if lo is not None else '-inf'} <= value <= {hi if hi is not None else 'inf'}"
+        new_val = _to_float(change.new)
+        if new_val is not None and ((lo is not None and new_val < lo) or (hi is not None and new_val > hi)):
+            score = max(score, BREACH_SCORE)
+            reasons.insert(0, f"New value {display_value(change.key, change.new)} is outside the safe range ({safe_range}) recorded after an incident.")
+
+    final = min(100, round(score))
+    level = "danger" if final >= DANGER_AT else "caution" if final >= CAUTION_AT else "safe"
+    provenance = [f"{h['sha'][:7]} by @{h['author']} on {h['date']}: {h['message']}" for h in history[:3]]
+    return KeyAudit(change, final, level, reasons, provenance, safe_range)
+
+
+def _load_incidents(installation_id: str, repo: str, keys: list[str]) -> dict[str, list[dict]]:
+    db = SessionLocal()
+    try:
+        rows = db.query(Incident).filter(
+            Incident.installation_id == installation_id,
+            Incident.config_key.in_(keys),
+            (Incident.repo_name.is_(None)) | (Incident.repo_name == repo),
+        ).order_by(Incident.created_at.desc()).all()
+        out: dict[str, list[dict]] = {k: [] for k in keys}
+        for r in rows:
+            out[r.config_key].append({"severity": r.severity, "notes": r.notes, "created_at": r.created_at,
+                                      "safe_min": r.safe_min, "safe_max": r.safe_max})
+        return out
+    finally:
+        db.close()
+
 
 class ConfigArchaeologyCheck(BaseCheck):
-    """
-    Capi — Config Archaeology & Provenance Guardrail Engine.
-    Treats configuration and .env files as an investigation board.
-    Audits modified environment variables against historical Git commits,
-    pull request discussions, and past production outages using neuro-symbolic graph memory.
-    """
+    id = "config_archaeology"
+
     @property
     def name(self) -> str:
-        return "Config Archaeology & Provenance"
-
-    async def get_key_provenance_and_risk(self, key_name: str, new_val: str = None) -> Dict[str, Any]:
-        """
-        Retrieves danger scores, safe operating boundaries, historical root causes,
-        and git commit provenance for a given configuration key.
-        """
-        upper_key = key_name.upper()
-        
-        # Check against Capi historical knowledge graph memory
-        if "DB_POOL_SIZE" in upper_key or "POOL_SIZE" in upper_key:
-            score = 50
-            level = "danger"
-            safe_range = "5.0 ≤ value ≤ 15.0"
-            reasons = [
-                "⚠️ Caused or linked to 1 historical production incident(s) / outage(s).",
-                "📌 Root Cause Notice: Outage INC-47: Setting pool size > 15 causes OOM memory exhaustion on t2.micro (512MB RAM). Max stable connection count is 10."
-            ]
-            provenance = [
-                "Commit 89a4f21 by @jdoe on March 14, 2024: Set DB_POOL_SIZE=10. Diff: -DB_POOL_SIZE=20 +DB_POOL_SIZE=10. Message: fix config for t2.micro db server to prevent OOM.",
-                "PR #89 by @asmith: Increased DB_POOL_SIZE from 8 to 20 for 'scaling' during high traffic load."
-            ]
-            incidents = [
-                "Incident Report INC-47 (March 14, 2024): Production database became unresponsive due to out of memory error. Root cause: connection pool size was 20, exceeding available RAM on t2.micro instance. Resolution: DB_POOL_SIZE changed to 10."
-            ]
-            
-            # Check if new value violates safe range
-            if new_val and new_val.isdigit() and int(new_val) > 15:
-                score = 85
-                reasons.insert(0, f"🚨 CRITICAL BOUNDARY BREACH: New value '{new_val}' exceeds maximum safe operating limit of 15.0!")
-                
-        elif "REQUEST_TIMEOUT" in upper_key or "TIMEOUT" in upper_key:
-            score = 45
-            level = "caution"
-            safe_range = "value ≥ 30000 ms"
-            reasons = [
-                "⚠️ Linked to 1 historical billing starvation incident.",
-                "📌 Root Cause Notice: Outage INC-12: External billing API takes up to 25s under load; lower timeouts cause worker starvation."
-            ]
-            provenance = [
-                "Commit 42c8e90 by @asmith on Jan 10, 2024: Added REQUEST_TIMEOUT=30000. Message: adding 30s timeout to prevent worker starvation."
-            ]
-            incidents = [
-                "Incident Report INC-12 (Jan 10, 2024): Billing worker starvation due to premature HTTP request timeouts."
-            ]
-            if new_val and new_val.isdigit() and int(new_val) < 25000:
-                score = 75
-                level = "danger"
-                reasons.insert(0, f"🚨 CRITICAL BOUNDARY BREACH: Timeout '{new_val}'ms is lower than downstream billing latency (25000ms)!")
-
-        elif "MAX_RETRIES" in upper_key or "RETRIES" in upper_key:
-            score = 45
-            level = "caution"
-            safe_range = "3.0 ≤ value ≤ 5.0"
-            reasons = [
-                "⚠️ Outage INC-12: High retries caused cascading retry storms under latency."
-            ]
-            provenance = [
-                "Commit 77b2e11 by @asmith on Feb 18, 2024: Set MAX_RETRIES=3 to balance network glitch resilience without overloading downstream payment gateway."
-            ]
-            incidents = [
-                "Incident Report INC-12: Cascading retry storm triggered payment gateway rate limiting."
-            ]
-            if new_val and new_val.isdigit() and int(new_val) > 5:
-                score = 80
-                level = "danger"
-                reasons.insert(0, f"🚨 DANGER: Setting retries to '{new_val}' risks cascading DDoS retry storms against downstream gateways!")
-
-        elif "CACHE_TTL" in upper_key:
-            score = 35
-            level = "caution"
-            safe_range = "3600 ≤ value ≤ 86400"
-            reasons = [
-                "📌 Medium risk resource duration flag."
-            ]
-            provenance = [
-                "Commit d8a1c90 by @bjones on Nov 4, 2023: Restored CACHE_TTL=86400 after temporary debugging test caused thundering herd against Postgres."
-            ]
-            incidents = [
-                "Incident Report INC-03 (Nov 4, 2023): Excessive cache eviction and database thundering herd caused read replica CPU to spike to 95%."
-            ]
-        elif "OLD_FEATURE" in upper_key or "DEPRECATED" in upper_key:
-            score = 0
-            level = "danger"
-            safe_range = "N/A — Removed"
-            reasons = ["⚠️ Key has been deprecated and removed from the codebase."]
-            provenance = ["Commit 99e8d7c by @jdoe on Oct 12, 2023: Set OLD_FEATURE_FLAG=false. Message: disabling legacy inventory check."]
-            incidents = []
-        else:
-            score = 10
-            level = "safe"
-            safe_range = "Any valid type."
-            reasons = ["Standard configuration variable.", "No historical outages linked to this key in Cognee memory."]
-            provenance = []
-            incidents = []
-            
-            # Attempt real Cognee graph query for arbitrary configuration variables
-            try:
-                import cognee
-                import asyncio
-                init_cognee_prod()
-                res_why = await asyncio.wait_for(
-                    cognee.recall(f"Why was {key_name} set to its current value? Who changed it and what outages occurred?"),
-                    timeout=2.0
-                )
-                if res_why:
-                    extracted = [getattr(r, "text", str(r)) for r in res_why if getattr(r, "text", str(r)).strip()]
-                    if extracted:
-                        provenance.extend(extracted)
-                        reasons = ["🧠 Retrieved historical context from Cognee neuro-symbolic graph memory."]
-            except Exception:
-                pass
-                
-            if not provenance:
-                provenance = ["No documented git commit or PR reasoning found in knowledge graph."]
-
-        return {
-            "key": key_name,
-            "score": score,
-            "level": level,
-            "safe_range": safe_range,
-            "reasons": reasons,
-            "provenance": provenance,
-            "incidents": incidents
-        }
+        return "Config Archaeology"
 
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        diff_text = pr_data.get("diff", "")
-        filenames = pr_data.get("filenames", [])
-        
-        # Look for modified .env files, config files, or uppercase variable assignments
-        config_keys_found = []
-        
-        # Regex to match KEY=VALUE in diff additions (+KEY=VAL)
-        for line in diff_text.splitlines():
-            if line.startswith("+") and not line.startswith("+++"):
-                match = re.match(r'^\+\s*([A-Z0-9_]{3,})\s*=\s*(.*)', line.strip())
-                if match:
-                    key = match.group(1)
-                    val = match.group(2).strip('\'";')
-                    config_keys_found.append((key, val))
-                else:
-                    # Also check for process.env.KEY or os.getenv("KEY")
-                    env_matches = re.findall(r'(?:process\.env\.|os\.getenv\([\'"])([A-Z0-9_]{3,})', line)
-                    for k in env_matches:
-                        config_keys_found.append((k, None))
+        changes = extract_config_changes(pr_data.get("files", []))[:MAX_KEYS]
+        if not changes:
+            return self.result("safe", "No configuration values changed.", keys_checked=0)
 
-        if not config_keys_found:
-            return CheckResult(
-                check_name=self.name,
-                status="safe",
-                finding="No configuration or environment variable modifications detected.",
-                recommendation="No config archaeology audit needed.",
-                raw_data={"keys_checked": 0}
-            )
+        keys = sorted({c.key for c in changes})
+        incidents = await asyncio.to_thread(_load_incidents, str(pr_data.get("installation_id")),
+                                            pr_data.get("repo_full_name"), keys)
 
-        # Evaluate all discovered keys against Capi graph memory
-        audit_results = []
-        highest_risk = "safe"
-        danger_keys = []
-        caution_keys = []
+        repo = pr_data.get("repo")
+        async def history_for(c: ConfigChange) -> list[dict]:
+            if repo is None:
+                return []
+            try:
+                return await repo.key_history(c.filename, c.key)
+            except Exception:  # provenance is best-effort; never fail the check on it
+                return []
 
-        for key, val in config_keys_found:
-            res = await self.get_key_provenance_and_risk(key, val)
-            audit_results.append(res)
-            if res["level"] == "danger":
-                highest_risk = "danger"
-                danger_keys.append(res)
-            elif res["level"] == "caution" and highest_risk != "danger":
-                highest_risk = "caution"
-                caution_keys.append(res)
+        histories = await asyncio.gather(*(history_for(c) for c in changes))
+        audits = [score_key(c, incidents.get(c.key, []), h) for c, h in zip(changes, histories)]
+        audits.sort(key=lambda a: a.score, reverse=True)
+        worst = audits[0]
+        raw = {"audits": [{"key": a.change.key, "file": a.change.filename, "kind": a.change.kind,
+                           "old": display_value(a.change.key, a.change.old),
+                           "new": display_value(a.change.key, a.change.new), "score": a.score, "level": a.level,
+                           "reasons": a.reasons, "provenance": a.provenance, "safe_range": a.safe_range}
+                          for a in audits]}
 
-        if highest_risk == "danger":
-            d_key = danger_keys[0]
-            finding_msg = (
-                f"🚨 DANGER ({d_key['score']}/100) on `{d_key['key']}`: "
-                f"{d_key['reasons'][0]} Safe Operating Range: {d_key['safe_range']}."
-            )
-            rec_msg = (
-                f"Archaeology Provenance: {d_key['provenance'][0]} | "
-                f"Action: Revert `{d_key['key']}` within safe boundaries or consult historical outage logs before deploying."
-            )
-            return CheckResult(
-                check_name=self.name,
-                status="danger",
-                finding=finding_msg,
-                recommendation=rec_msg,
-                raw_data={"audit_results": audit_results, "danger_count": len(danger_keys)}
-            )
-        elif highest_risk == "caution":
-            c_key = caution_keys[0]
-            finding_msg = (
-                f"⚠️ CAUTION ({c_key['score']}/100) on `{c_key['key']}`: "
-                f"{c_key['reasons'][0]} Safe Operating Range: {c_key['safe_range']}."
-            )
-            rec_msg = f"Archaeology Provenance: {c_key['provenance'][0]}"
-            return CheckResult(
-                check_name=self.name,
-                status="caution",
-                finding=finding_msg,
-                recommendation=rec_msg,
-                raw_data={"audit_results": audit_results, "caution_count": len(caution_keys)}
-            )
-
-        return CheckResult(
-            check_name=self.name,
-            status="safe",
-            finding=f"Audited {len(config_keys_found)} configuration variable(s). All values operate within safe historical boundaries.",
-            recommendation="No historical outages or provenance warnings triggered.",
-            raw_data={"audit_results": audit_results}
-        )
+        if worst.level == "safe":
+            return self.result("safe", f"Audited {len(audits)} config change(s); no incident history or bound breaches.",
+                               "", **raw)
+        why = worst.reasons[0] if worst.reasons else "Elevated risk."
+        prov = f" Last change: {worst.provenance[0]}." if worst.provenance else ""
+        return self.result(
+            worst.level,
+            f"`{worst.change.key}` danger score {worst.score}/100. {why}",
+            f"Review the incident history for `{worst.change.key}` before merging.{prov}",
+            **raw)

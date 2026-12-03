@@ -34,6 +34,20 @@ def upgrade() -> None:
     op.drop_index(op.f('ix_teams_id'), table_name='teams')
     op.drop_index(op.f('ix_teams_name'), table_name='teams')
     op.drop_table('teams')
+    # custom_rules was originally created outside Alembic (metadata.create_all), so a fresh
+    # database never had it. Create it here if missing so `alembic upgrade head` works from zero.
+    op.execute("""
+        CREATE TABLE IF NOT EXISTS custom_rules (
+            id SERIAL PRIMARY KEY,
+            name VARCHAR,
+            regex_pattern VARCHAR,
+            failure_level VARCHAR,
+            is_active BOOLEAN,
+            created_at TIMESTAMP WITHOUT TIME ZONE
+        )
+    """)
+    op.execute("CREATE INDEX IF NOT EXISTS ix_custom_rules_id ON custom_rules (id)")
+    op.execute("CREATE INDEX IF NOT EXISTS ix_custom_rules_name ON custom_rules (name)")
     op.add_column('custom_rules', sa.Column('installation_id', sa.String(), nullable=True))
     op.create_index(op.f('ix_custom_rules_installation_id'), 'custom_rules', ['installation_id'], unique=False)
     op.add_column('deploy_checks', sa.Column('installation_id', sa.String(), nullable=True))

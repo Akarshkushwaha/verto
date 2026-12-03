@@ -78,9 +78,7 @@ export default function PrivacyPolicy() {
                 </a>.
               </li>
               <li>
-                <strong>Groq</strong> — Powers our AI analysis engine. Pull Request code diffs are sent securely
-                to Groq&apos;s API for the purpose of generating automated feedback and suggestions. Groq does not
-                retain your code data beyond the scope of the API request. For more information, see{' '}
+                <strong>Groq</strong> — Powers the AI summary and fix suggestions. Check results and, for auto-fix, the flagged code snippet with a few surrounding lines are sent over HTTPS to Groq&apos;s API. Their handling of that data is governed by{' '}
                 <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 underline">
                   Groq&apos;s Privacy Policy
                 </a>.
@@ -98,10 +96,7 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900 mb-3">5. Data Retention</h2>
             <p>
-              We retain only analytical metadata — such as repository names, Pull Request numbers, check
-              timestamps, and pass/fail statuses — to power your dashboard history and analytics. We do{' '}
-              <strong>not</strong> persistently store raw code diffs or source code in our database. Code diffs
-              are processed in-memory during analysis and are discarded immediately after the check completes.
+              We retain check metadata (repository names, Pull Request numbers, commit SHAs, timestamps, statuses) and the findings of each check, which can quote a single flagged line of code or a config key name. Values of secret-looking config keys are redacted before storage. We do{' '} <strong>not</strong> store full diffs or source files: they are processed in memory during analysis and discarded when the check completes.
             </p>
             <p className="mt-2">
               Account data is retained for as long as you maintain an active Verto account. If you delete your
@@ -118,12 +113,10 @@ export default function PrivacyPolicy() {
                 third-party services is encrypted using TLS/HTTPS.
               </li>
               <li>
-                <strong>Encrypted Storage:</strong> Data at rest in our database is encrypted using
-                industry-standard encryption algorithms.
+                <strong>Encrypted Storage:</strong> The database provider encrypts data at rest. Third-party tokens you give us (such as a Vercel access token) are additionally encrypted by Verto before they are stored, and are never sent back to the browser.
               </li>
               <li>
-                <strong>Access Controls:</strong> Access to production systems and user data is restricted to
-                authorized personnel only, using role-based access controls and multi-factor authentication.
+                <strong>Access Controls:</strong> Every dashboard API request is authenticated, and data is scoped to the GitHub App installations linked to your account.
               </li>
             </ul>
             <p className="mt-2">

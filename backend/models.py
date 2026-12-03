@@ -1,40 +1,55 @@
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, JSON, Boolean
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship
 import datetime
+
+from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import declarative_base, relationship
 
 Base = declarative_base()
 
+
+def utcnow() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
 class UserInstallation(Base):
+    """Links a dashboard user (Clerk) to a GitHub App installation, plus per-installation settings."""
     __tablename__ = "user_installations"
     id = Column(Integer, primary_key=True, index=True)
     clerk_user_id = Column(String, index=True)
     github_installation_id = Column(String, index=True)
     slack_webhook_url = Column(String, nullable=True)
     discord_webhook_url = Column(String, nullable=True)
-    vercel_access_token = Column(String, nullable=True)
+    vercel_access_token = Column(String, nullable=True)  # encrypted at rest (see crypto.py)
     vercel_project_id = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    
+    disabled_checks = Column(JSON, nullable=True)  # list of check ids switched off in the dashboard
+    created_at = Column(DateTime, default=utcnow)
+
+
 class DeployCheck(Base):
+    """One analysis run for one commit of one pull request."""
     __tablename__ = "deploy_checks"
     id = Column(Integer, primary_key=True, index=True)
     installation_id = Column(String, index=True)
     pr_number = Column(Integer, index=True)
-    repo_name = Column(String, index=True)
+    repo_name = Column(String, index=True)  # "owner/repo"
     commit_sha = Column(String, index=True)
-    status = Column(String) # pending, success, failed
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    
+    status = Column(String)  # pending, success, failed, error
+    confidence_score = Column(Integer, nullable=True)
+    summary_text = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+    results = relationship("CheckResult", back_populates="deploy_check", cascade="all, delete-orphan")
+
+
 class CheckResult(Base):
     __tablename__ = "check_results"
     id = Column(Integer, primary_key=True, index=True)
-    deploy_check_id = Column(Integer, ForeignKey("deploy_checks.id"))
-    check_name = Column(String) # e.g. "Database Migration Classifier"
-    status = Column(String) # pass, fail, warn
-    details = Column(JSON)
-    
-    deploy_check = relationship("DeployCheck", backref="results")
+    deploy_check_id = Column(Integer, ForeignKey("deploy_checks.id"), index=True)
+    check_name = Column(String)
+    status = Column(String)  # safe, caution, danger
+    details = Column(JSON)  # {"finding", "recommendation", "raw_data"}
+
+    deploy_check = relationship("DeployCheck", back_populates="results")
+
 
 class CustomRule(Base):
     __tablename__ = "custom_rules"
@@ -42,6 +57,20 @@ class CustomRule(Base):
     installation_id = Column(String, index=True)
     name = Column(String, index=True)
     regex_pattern = Column(String)
-    failure_level = Column(String) # danger, caution
+    failure_level = Column(String)  # danger, caution
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class Incident(Base):
+    """A production incident tied to a config key. Feeds the Config Archaeology danger score."""
+    __tablename__ = "incidents"
+    id = Column(Integer, primary_key=True, index=True)
+    installation_id = Column(String, index=True)
+    repo_name = Column(String, nullable=True, index=True)  # None = applies to every repo of the installation
+    config_key = Column(String, index=True)
+    severity = Column(String)  # P0..P3
+    notes = Column(Text, nullable=True)
+    safe_min = Column(Float, nullable=True)
+    safe_max = Column(Float, nullable=True)
+    created_at = Column(DateTime, default=utcnow)

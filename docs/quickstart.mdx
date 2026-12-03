@@ -6,8 +6,8 @@ description: "Start catching dangerous deployments in minutes"
 ## Prerequisites
 
 Before you begin, ensure you have the following installed:
-- Node.js 18+
-- Python 3.10+
+- Node.js 20+
+- Python 3.11+
 - A PostgreSQL database (Neon recommended)
 
 ## 1. Backend Setup (FastAPI)
@@ -18,7 +18,7 @@ Clone the repository and set up the Python environment:
 cd backend
 python -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 Set up your `.env` file and run migrations:
@@ -29,7 +29,7 @@ alembic upgrade head
 uvicorn main:app --reload
 ```
 
-> **Note:** By default, Verto runs Cognee in `open_source` mode using embedded local storage and your Groq API key. To use Cognee Cloud, set `COGNEE_MODE=cloud` and `COGNEE_API_KEY=your_key` in `.env`.
+> **Note:** Without `GROQ_API_KEY`, every check still runs; only the AI summary and auto-fix suggestions are skipped. Run `pytest` to execute the test suite.
 
 ## 2. Frontend Setup (Next.js)
 

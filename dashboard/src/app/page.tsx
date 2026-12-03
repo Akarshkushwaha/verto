@@ -61,7 +61,7 @@ export default function LandingPage() {
               </h1>
 
               <p className="text-xl md:text-2xl text-gray-600 mb-10 leading-relaxed font-medium max-w-xl">
-                Verto combines neuro-symbolic graph memory (Cognee) with automated PR checks to catch broken environment variables, destructive database migrations, and hidden N+1 queries automatically.
+                Verto reviews every pull request for missing environment variables, destructive database migrations, risky config changes and N+1 queries, then suggests the fix right in the PR.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -163,8 +163,8 @@ export default function LandingPage() {
               <div className="w-20 h-20 mx-auto bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-6 shadow-sm border border-purple-200">
                 <Search className="w-10 h-10" />
               </div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-3">2. Graph Memory & Checks</h3>
-              <p className="text-gray-600 text-lg">On every PR, Verto queries Cognee&apos;s neuro-symbolic memory graph and statically analyzes your codebase, migrations, and ORM patterns.</p>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">2. Analyze &amp; Score</h3>
+              <p className="text-gray-600 text-lg">On every PR, Verto analyzes the diff (migrations, ORM loops, env references, config values) and checks config changes against git history and your recorded incidents.</p>
               <ArrowRight className="hidden md:block absolute top-10 -right-6 w-6 h-6 text-gray-300" />
             </div>
             <div className="text-center">
@@ -172,7 +172,7 @@ export default function LandingPage() {
                 <Sparkles className="w-10 h-10" />
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">3. Instant Danger Scores</h3>
-              <p className="text-gray-600 text-lg">Verto comments directly on your PR with a Danger Score (0–100), outage provenance, and clickable AI commit suggestions.</p>
+              <p className="text-gray-600 text-lg">Verto sets a commit status and comments on your PR with a confidence score (0–100), config provenance and one-click AI fix suggestions.</p>
             </div>
           </div>
         </div>
@@ -182,17 +182,17 @@ export default function LandingPage() {
       <section id="features" className="py-32 bg-gray-50/50 border-y border-gray-200/50 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">The Heuristic Engine</h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">Everything Verto checks for automatically on every commit.</p>
+            <h2 className="text-4xl font-extrabold text-gray-900 tracking-tight mb-4">The Check Engines</h2>
+            <p className="text-xl text-gray-600 max-w-2xl mx-auto">Everything Verto checks automatically on every pull request.</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
-              { icon: ShieldCheck, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Capi Config Archaeology & Graph Memory', desc: 'Powered by Capi & Cognee neuro-symbolic graph memory, Verto audits .env variables against historical commits, PR discussions, and past outages—generating instant Danger Scores (0–100).' },
-              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Verifies all referenced environment variables exist in your .env.example file.' },
-              { icon: Database, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Migration Safety', desc: 'Detects destructive schema changes like column drops or missing indexes.' },
-              { icon: Zap, color: 'text-violet-600', bg: 'bg-violet-50', title: 'Performance Profiling', desc: 'Analyzes ORM usage patterns to catch hidden N+1 queries that degrade performance.' },
-              { icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Agentic Auto-Fixes', desc: 'Our advanced AI engine generates the exact code fix as a clickable suggestion.' },
+              { icon: ShieldCheck, color: 'text-rose-600', bg: 'bg-rose-50', title: 'Config Archaeology', desc: 'Scores every config change from its git history and the incidents your team recorded, and blocks values outside a known safe range (0–100 danger score).' },
+              { icon: ShieldCheck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Env Validation', desc: 'Verifies every newly referenced environment variable exists in Vercel production or your .env.example.' },
+              { icon: Database, color: 'text-indigo-600', bg: 'bg-indigo-50', title: 'Migration Safety', desc: 'Detects destructive schema changes (drops, NOT NULL without default), table-locking index builds and missing rollbacks.' },
+              { icon: Zap, color: 'text-violet-600', bg: 'bg-violet-50', title: 'Performance Profiling', desc: 'Finds database calls inside loops (SQLAlchemy, Django, Prisma and more) before they become N+1 queries.' },
+              { icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50', title: 'Agentic Auto-Fixes', desc: 'An LLM rewrites the flagged loop and posts it as a one-click GitHub suggestion for you to review.' },
               { icon: GitPullRequest, color: 'text-fuchsia-600', bg: 'bg-fuchsia-50', title: 'Automated PR Summaries', desc: 'Provides a comprehensive summary and confidence score for every pull request.' },
             ].map((f, i) => (
               <div key={f.title} className={`bg-white border border-gray-100 shadow-sm p-8 rounded-3xl flex flex-col items-start ${i === 0 ? 'lg:col-span-2 lg:flex-row lg:items-center lg:gap-8' : ''}`}>

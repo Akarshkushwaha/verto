@@ -19,8 +19,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from dotenv import load_dotenv
-
-from dotenv import load_dotenv
 load_dotenv()
 
 from models import Base
@@ -30,8 +28,8 @@ from models import Base
 target_metadata = Base.metadata
 
 # Set the sqlalchemy.url dynamically
-if os.environ.get("DATABASE_URL"):
-    config.set_main_option("sqlalchemy.url", os.environ.get("DATABASE_URL"))
+from db import DATABASE_URL  # same URL normalisation as the app (postgres:// -> postgresql://)
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

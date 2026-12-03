@@ -5,23 +5,15 @@ description: "Welcome to the Verto documentation"
 
 ## What is Verto?
 
-**Verto** is an automated, agentic pre-deployment safety guardrail and config archaeology platform for modern engineering teams. It intercepts Pull Requests on GitHub and runs AI-Powered Check Engines to detect high-risk infrastructure changes, database migration hazards, N+1 queries, and `.env` configuration errors.
+**Verto** is a GitHub App that reviews every pull request for changes that break production: missing environment variables, destructive database migrations, config values linked to past incidents, and N+1 queries. It reports a deterministic verdict as a commit status and a PR comment. For N+1 queries, it also posts a one-click fix suggestion written by an LLM.
 
-Powered by **Cognee neuro-symbolic graph memory**, Verto audits modified environment variables against historical Git commits, PR discussions, and past production outages—generating instant Danger Scores (`0–100`) and safe operating boundaries before code is merged. When an issue is found, Verto acts as an Agentic Auto-Fixer using LLMs to rewrite the code and post a one-click commit suggestion directly on your Pull Request.
+**Config Archaeology** scores every changed config key from 0 to 100. The score comes from the incidents your team recorded against that key, its git history and any recorded safe range, so you can see why a value is what it is before you change it.
 
 <CardGroup cols={2}>
-  <Card
-    title="Quickstart"
-    icon="rocket"
-    href="/docs/quickstart"
-  >
-    Get Verto running locally in under 2 minutes.
+  <Card title="Quickstart" icon="rocket" href="/docs/quickstart">
+    Run Verto locally.
   </Card>
-  <Card
-    title="GitHub Repository"
-    icon="github"
-    href="https://github.com/Akarshkushwaha/verto"
-  >
-    Star us on GitHub and contribute to the open-source project.
+  <Card title="GitHub Repository" icon="github" href="https://github.com/Akarshkushwaha/verto">
+    Source code and issues.
   </Card>
 </CardGroup>

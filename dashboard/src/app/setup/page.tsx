@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, Circle, Check, ChevronRight, ExternalLink, GitBranch, Zap, ArrowRight } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
+import { API_URL } from "@/lib/api";
 
 // Update this to your actual GitHub App slug if it's different
 const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker";
@@ -22,6 +23,7 @@ function SetupContent() {
   const searchParams = useSearchParams();
   const { getToken } = useAuth();
   const installationId = searchParams.get("installation_id");
+  const oauthCode = searchParams.get("code");
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
@@ -34,14 +36,13 @@ function SetupContent() {
         
         try {
           const token = await getToken();
-          const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
           await fetch(`${API_URL}/api/link-installation`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               ...(token ? { Authorization: `Bearer ${token}` } : {})
             },
-            body: JSON.stringify({ installation_id: installationId })
+            body: JSON.stringify({ installation_id: installationId, code: oauthCode })
           });
         } catch (error) {
           console.error("Failed to link installation:", error);
@@ -49,7 +50,7 @@ function SetupContent() {
       }
     }
     linkInstallation();
-  }, [installationId, getToken]);
+  }, [installationId, oauthCode, getToken]);
 
   const markDone = (step: number) => {
     if (!completedSteps.includes(step)) {
@@ -63,7 +64,6 @@ function SetupContent() {
     setVerifyError("");
     try {
       const token = await getToken();
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
       const res = await fetch(`${API_URL}/api/integrations`, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {})

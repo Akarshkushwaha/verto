@@ -1,41 +1,35 @@
-import os
 import datetime
-from typing import Dict, Any
+import os
+from typing import Any, Dict
+from zoneinfo import ZoneInfo
+
 from .base import BaseCheck, CheckResult
 
+
 class TrafficWindowCheck(BaseCheck):
+    """Warns about merging/deploying during risky windows (Friday evening, weekends).
+
+    Uses the team's timezone (DEPLOY_TIMEZONE, default UTC) instead of the server clock,
+    because the API server usually runs in UTC regardless of where the team is.
+    """
+    id = "traffic_window"
+
+    def __init__(self, now: datetime.datetime | None = None):
+        self._now = now  # injectable for tests
+
     @property
     def name(self) -> str:
-        return "Traffic Window Checker"
+        return "Deploy Window Check"
 
-    def __init__(self):
-        self.grafana_url = os.environ.get("GRAFANA_URL")
-        self.grafana_api_key = os.environ.get("GRAFANA_API_KEY")
-        
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        now = datetime.datetime.now()
-        is_friday_evening = now.weekday() == 4 and now.hour >= 16
-        is_weekend = now.weekday() >= 5
-        
-        if is_friday_evening or is_weekend:
-            return CheckResult(
-                check_name=self.name,
-                status="danger",
-                finding="Attempting to deploy on a weekend or Friday evening!",
-                recommendation="Wait until Monday morning to deploy unless this is a hotfix."
-            )
-            
-        if self.grafana_url and self.grafana_api_key:
-            return CheckResult(
-                check_name=self.name,
-                status="safe",
-                finding="Traffic is within normal bounds.",
-                recommendation="Safe to deploy based on Grafana metrics."
-            )
-            
-        return CheckResult(
-            check_name=self.name,
-            status="safe",
-            finding="Normal deployment window.",
-            recommendation="Time-of-day checks passed."
-        )
+        tz = ZoneInfo(pr_data.get("deploy_timezone") or os.environ.get("DEPLOY_TIMEZONE", "UTC"))
+        now = self._now.astimezone(tz) if self._now else datetime.datetime.now(tz)
+        friday_evening = now.weekday() == 4 and now.hour >= 16
+        weekend = now.weekday() >= 5
+        if friday_evening or weekend:
+            return self.result(
+                "caution",
+                f"Risky deploy window ({now:%A %H:%M} {tz.key}): fewer people around to respond to incidents.",
+                "Merge on a weekday morning unless this is a hotfix.",
+                local_time=now.isoformat())
+        return self.result("safe", f"Normal deploy window ({now:%A %H:%M} {tz.key}).", local_time=now.isoformat())
