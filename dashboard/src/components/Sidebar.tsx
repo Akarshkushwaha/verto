@@ -63,7 +63,7 @@ export function Sidebar() {
               {user?.firstName || 'Developer'}
             </span>
             <span className="text-xs text-gray-400 truncate">
-              {user?.primaryEmailAddress?.emailAddress || 'Pro Plan'}
+              {user?.primaryEmailAddress?.emailAddress || ''}
             </span>
           </div>
         </div>

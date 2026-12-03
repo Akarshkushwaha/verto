@@ -1,28 +1,29 @@
-from typing import Dict, Any
+import re
+from typing import Any, Dict
+
 from .base import BaseCheck, CheckResult
 
+INFRA_RE = re.compile(
+    r"(\.tf$|\.tfvars$|(^|/)cdk|cloudformation|(^|/)k8s/|(^|/)helm/|Dockerfile$|docker-compose.*\.ya?ml$|"
+    r"(^|/)\.github/workflows/|(^|/)vercel\.json$|(^|/)render\.ya?ml$|(^|/)serverless\.ya?ml$)",
+    re.I,
+)
+
+
 class InfraDiffCheck(BaseCheck):
+    """Flags infrastructure-as-code and CI/CD changes so they get an ops review."""
+    id = "infra_diff"
+
     @property
     def name(self) -> str:
         return "Infrastructure Diff Scanner"
-        
+
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        filenames = pr_data.get("filenames", [])
-        
-        infra_files = [f for f in filenames if f.endswith(".tf") or "cdk" in f.lower() or "cloudformation" in f.lower()]
-        
-        if not infra_files:
-            return CheckResult(
-                check_name=self.name,
-                status="safe",
-                finding="No infrastructure changes detected.",
-                recommendation="No infrastructure review required."
-            )
-            
-        return CheckResult(
-            check_name=self.name,
-            status="caution",
-            finding=f"Infrastructure changes detected in {len(infra_files)} files.",
-            recommendation="Ensure a terraform/cdk plan was reviewed by DevOps.",
-            raw_data={"infra_files": infra_files}
-        )
+        infra = [f for f in pr_data.get("filenames", []) if INFRA_RE.search(f)]
+        if not infra:
+            return self.result("safe", "No infrastructure or CI/CD changes.")
+        return self.result(
+            "caution",
+            f"Infrastructure changes in {len(infra)} file(s): {', '.join(infra[:5])}.",
+            "Attach a terraform/cdk plan or get a review from whoever owns the infrastructure.",
+            infra_files=infra)

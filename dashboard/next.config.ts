@@ -4,17 +4,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: '/deploys/:path*',
-        destination: '/dashboard/history',
+        source: "/deploys/:path*",
+        destination: "/dashboard/history",
         permanent: false,
       },
     ];
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  typescript: {
-    ignoreBuildErrors: true,
   },
 };
 

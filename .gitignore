@@ -34,3 +34,10 @@ Thumbs.db
 
 # Internal Context
 context.md
+# Templates are meant to be committed
+!.env.example
+
+# Local artifacts
+*.db
+.pytest_cache/
+.env.bak*

@@ -1,71 +1,113 @@
-from typing import Dict, Any, List
-from .base import BaseCheck, CheckResult
+import logging
 import re
-import os
+from typing import Any, Dict, Iterable
+
 import httpx
 
+from .base import BaseCheck, CheckResult
+from .diff_utils import added_lines
+
+logger = logging.getLogger("verto.checks.env")
+
+CODE_EXT = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte")
+ENV_REF_PATTERNS = [
+    re.compile(r"process\.env\.([A-Z][A-Z0-9_]+)"),
+    re.compile(r"process\.env\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\]"),
+    re.compile(r"import\.meta\.env\.([A-Z][A-Z0-9_]+)"),
+    re.compile(r"os\.getenv\(\s*['\"]([A-Z][A-Z0-9_]+)['\"]"),
+    re.compile(r"os\.environ\.get\(\s*['\"]([A-Z][A-Z0-9_]+)['\"]"),
+    re.compile(r"os\.environ\[\s*['\"]([A-Z][A-Z0-9_]+)['\"]\s*\]"),
+]
+# Set by the runtime/platform, never declared by the user.
+PLATFORM_VARS = {"NODE_ENV", "PORT", "CI", "HOME", "PATH", "PWD", "TZ", "NEXT_RUNTIME", "HOSTNAME"}
+PLATFORM_PREFIXES = ("VERCEL_", "RENDER_", "GITHUB_", "RAILWAY_")
+ENV_TEMPLATE_NAMES = (".env.example", ".env.sample", ".env.template")
+ENV_KEY_RE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=", re.M)
+
+
+def referenced_env_vars(files: Iterable[dict]) -> set[str]:
+    """Env vars referenced by lines this PR adds to source files."""
+    found: set[str] = set()
+    for f in files:
+        if not f["filename"].endswith(CODE_EXT):
+            continue
+        for line in added_lines(f.get("patch")):
+            for pattern in ENV_REF_PATTERNS:
+                found.update(pattern.findall(line.text))
+    return {v for v in found if v not in PLATFORM_VARS and not v.startswith(PLATFORM_PREFIXES)}
+
+
+def candidate_template_paths(filenames: Iterable[str]) -> list[str]:
+    """Repo root plus each top-level folder touched by the PR (monorepos keep one per app)."""
+    dirs = [""] + sorted({f.split("/")[0] + "/" for f in filenames if "/" in f})
+    return [d + name for d in dirs for name in ENV_TEMPLATE_NAMES]
+
+
+def parse_env_template(text: str) -> set[str]:
+    return set(ENV_KEY_RE.findall(text or ""))
+
+
+async def fetch_vercel_env_keys(token: str, project_id: str) -> set[str] | None:
+    """Keys configured for the Vercel production target, or None if Vercel can't be reached."""
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            resp = await client.get(f"https://api.vercel.com/v9/projects/{project_id}/env",
+                                    headers={"Authorization": f"Bearer {token}"})
+        if resp.status_code != 200:
+            logger.warning("Vercel env fetch failed: HTTP %s", resp.status_code)
+            return None
+        return {e["key"] for e in resp.json().get("envs", [])
+                if "production" in (e.get("target") or ["production"])}
+    except httpx.HTTPError as exc:
+        logger.warning("Vercel env fetch failed: %s", exc)
+        return None
+
+
 class EnvVarValidator(BaseCheck):
+    """New env var references must exist in the source of truth.
+
+    Source of truth, in order: the Vercel project's production env (if connected),
+    otherwise the repo's .env.example at the PR head.
+    """
+    id = "env_var"
+
     @property
     def name(self) -> str:
         return "Env Var Validator"
 
-    async def fetch_vercel_env_vars(self, token: str, project_id: str) -> List[str]:
-        
-        if not token or not project_id:
-            return []
-            
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"https://api.vercel.com/v9/projects/{project_id}/env",
-                    headers={"Authorization": f"Bearer {token}"}
-                )
-                if response.status_code == 200:
-                    data = response.json()
-                    return [env["key"] for env in data.get("envs", [])]
-        except Exception as e:
-            print(f"Error fetching from Vercel: {e}")
-            
-        return []
-
     async def run(self, pr_data: Dict[str, Any]) -> CheckResult:
-        # 1. Fetch the PR diff using GitHub API
-        # 2. Extract referenced env vars (e.g., using regex for process.env.X or os.getenv('X'))
-        # 3. Fetch production env vars from the configured source (Railway, AWS, etc.)
-        
-        diff_text = pr_data.get("diff", "")
-        # Very simple naive extraction for testing
-        found_vars = set(re.findall(r'process\.env\.([A-Z0-9_]+)', diff_text))
-        found_vars.update(re.findall(r'os\.getenv\([\'"]([A-Z0-9_]+)[\'"]\)', diff_text))
-        
-        # Try fetching from Vercel first
-        token = pr_data.get("vercel_access_token")
-        project_id = pr_data.get("vercel_project_id")
-        prod_vars = await self.fetch_vercel_env_vars(token, project_id)
-        
-        # Fallback to mock production vars if Vercel is not configured or failed
-        if not prod_vars:
-            prod_vars = [
-                "DATABASE_URL", "API_KEY", "NODE_ENV", "NEXT_PUBLIC_API_URL",
-                "SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", 
-                "VERCEL_ACCESS_TOKEN", "VERCEL_PROJECT_ID"
-            ]
-        
-        missing_vars = [v for v in found_vars if v not in prod_vars]
-        
-        if missing_vars:
-            return CheckResult(
-                check_name=self.name,
-                status="danger",
-                finding=f"Found {len(missing_vars)} environment variables in code not present in production.",
-                recommendation=f"Add these variables to production config before deploying: {', '.join(missing_vars)}",
-                raw_data={"missing_vars": missing_vars, "found_vars": list(found_vars)}
-            )
-            
-        return CheckResult(
-            check_name=self.name,
-            status="safe",
-            finding=f"All {len(found_vars)} referenced environment variables are present in production." if found_vars else "No new environment variables detected.",
-            recommendation="No action needed.",
-            raw_data={"found_vars": list(found_vars)}
-        )
+        referenced = referenced_env_vars(pr_data.get("files", []))
+        if not referenced:
+            return self.result("safe", "No new environment variable references.")
+
+        known, source = None, None
+        if pr_data.get("vercel_access_token") and pr_data.get("vercel_project_id"):
+            known = await fetch_vercel_env_keys(pr_data["vercel_access_token"], pr_data["vercel_project_id"])
+            source = "Vercel production environment"
+
+        repo = pr_data.get("repo")
+        if known is None and repo is not None:
+            templates = []
+            for path in candidate_template_paths(pr_data.get("filenames", [])):
+                text = await repo.get_file(path)
+                if text is not None:
+                    templates.append(path)
+                    known = (known or set()) | parse_env_template(text)
+            source = ", ".join(templates) if templates else None
+
+        if known is None:
+            return self.result(
+                "caution",
+                f"PR references {len(referenced)} env var(s) but no source of truth is configured.",
+                "Commit a .env.example or connect Vercel in Verto settings.",
+                referenced=sorted(referenced))
+
+        missing = sorted(referenced - known)
+        if missing:
+            return self.result(
+                "danger",
+                f"{len(missing)} env var(s) used in code are missing from {source}: {', '.join(missing)}.",
+                f"Add {', '.join(missing)} to {source} before deploying.",
+                missing_vars=missing, referenced=sorted(referenced), source=source)
+        return self.result("safe", f"All {len(referenced)} referenced env var(s) exist in {source}.",
+                           referenced=sorted(referenced), source=source)

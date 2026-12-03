@@ -1,7 +1,24 @@
-import os
-import hmac
+"""GitHub App integration.
+
+Auth model: the app signs a short-lived JWT with its private key, exchanges it for an
+installation access token (valid 1h), and uses that token for repo API calls. Tokens are
+cached per installation so one PR analysis doesn't mint a dozen tokens.
+
+PyGithub is synchronous; async callers must use `asyncio.to_thread` (see RepoContext).
+"""
+import asyncio
+import datetime
 import hashlib
-from github import Github, GithubIntegration
+import hmac
+import logging
+import os
+import threading
+
+import httpx
+from github import Auth, Github, GithubException, GithubIntegration
+
+logger = logging.getLogger("verto.github")
+
 
 class GitHubService:
     def __init__(self):
@@ -9,107 +26,172 @@ class GitHubService:
         self.webhook_secret = os.environ.get("GITHUB_WEBHOOK_SECRET", "")
         if not self.webhook_secret:
             raise ValueError("GITHUB_WEBHOOK_SECRET environment variable must be set")
-        
-        private_key_path = os.environ.get("GITHUB_PRIVATE_KEY_PATH", "github_app_private_key.pem")
-        try:
-            with open(private_key_path, "r") as f:
-                self.private_key = f.read()
-            self.integration = GithubIntegration(self.app_id, self.private_key)
-        except Exception as e:
-            print(f"Warning: Could not load GitHub private key: {e}")
-            self.integration = None
 
-    def verify_signature(self, payload_body: bytes, signature_header: str) -> bool:
+        self.integration = None
+        private_key = os.environ.get("GITHUB_PRIVATE_KEY")  # PEM contents (preferred on PaaS)
+        if not private_key:
+            path = os.environ.get("GITHUB_PRIVATE_KEY_PATH", "github_app_private_key.pem")
+            if os.path.exists(path):
+                with open(path) as fh:
+                    private_key = fh.read()
+        if self.app_id and private_key:
+            self.integration = GithubIntegration(auth=Auth.AppAuth(int(self.app_id), private_key.replace("\\n", "\n")))
+        else:
+            logger.warning("GitHub App credentials missing; GitHub API calls are disabled.")
+
+        self._tokens: dict[int, tuple[str, datetime.datetime]] = {}
+        self._lock = threading.Lock()
+
+    # ---- webhook security -------------------------------------------------
+    def verify_signature(self, payload_body: bytes, signature_header: str | None) -> bool:
+        """HMAC-SHA256 of the raw body with the shared secret; constant-time compare."""
         if not signature_header:
             return False
-            
-        hash_object = hmac.new(
-            self.webhook_secret.encode('utf-8'),
-            msg=payload_body,
-            digestmod=hashlib.sha256
-        )
-        expected_signature = "sha256=" + hash_object.hexdigest()
-        
-        return hmac.compare_digest(expected_signature, signature_header)
-        
-    def get_installation_client(self, installation_id: int) -> Github:
-        access_token = self.integration.get_access_token(installation_id).token
-        return Github(access_token)
-        
-    def set_commit_status(self, installation_id: int, repo_full_name: str, commit_sha: str, state: str, description: str, context: str = "Verto Deploy Check"):
-        """
-        state must be: 'error', 'failure', 'pending', or 'success'
-        """
+        expected = "sha256=" + hmac.new(self.webhook_secret.encode(), payload_body, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(expected, signature_header)
+
+    # ---- auth -------------------------------------------------------------
+    def _installation_token(self, installation_id: int) -> str:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        with self._lock:
+            cached = self._tokens.get(installation_id)
+            if cached and cached[1] - now > datetime.timedelta(minutes=5):
+                return cached[0]
+            token = self.integration.get_access_token(installation_id)
+            expires = token.expires_at if token.expires_at.tzinfo else token.expires_at.replace(tzinfo=datetime.timezone.utc)
+            self._tokens[installation_id] = (token.token, expires)
+            return token.token
+
+    def client(self, installation_id: int) -> Github:
         if not self.integration:
-            print("GitHub Integration not configured. Skipping status update.")
-            return
+            raise RuntimeError("GitHub App is not configured")
+        return Github(auth=Auth.Token(self._installation_token(int(installation_id))))
 
-        client = self.get_installation_client(installation_id)
-        repo = client.get_repo(repo_full_name)
-        commit = repo.get_commit(commit_sha)
-        
-        dashboard_url = os.environ.get("DASHBOARD_URL", "https://verto-phi.vercel.app")
-        
-        commit.create_status(
-            state=state,
-            description=description,
-            context=context,
-            target_url=dashboard_url
-        )
+    def installation_exists(self, installation_id: int) -> bool:
+        if not self.integration:
+            return False
+        try:
+            self.integration.get_app_installation(int(installation_id))
+            return True
+        except GithubException:
+            return False
 
+    # ---- reads ------------------------------------------------------------
     def get_pr_details(self, installation_id: int, repo_full_name: str, pr_number: int) -> dict:
-        client = self.get_installation_client(installation_id)
-        repo = client.get_repo(repo_full_name)
-        pr = repo.get_pull(pr_number)
-        
-        files = pr.get_files()
-        filenames = [f.filename for f in files]
-        diff_text = "\n".join([f.patch for f in files if f.patch])
-        
+        pr = self.client(installation_id).get_repo(repo_full_name).get_pull(pr_number)
+        files = [{"filename": f.filename, "status": f.status, "patch": f.patch} for f in pr.get_files()]
         return {
-            "filenames": filenames,
-            "diff": diff_text,
+            "files": files,
+            "filenames": [f["filename"] for f in files],
             "pr_title": pr.title,
             "branch": pr.head.ref,
+            "base_branch": pr.base.ref,
+            "head_sha": pr.head.sha,
         }
 
-    def post_pr_comment(self, installation_id: int, repo_full_name: str, pr_number: int, body: str):
-        if not self.integration:
-            return
-            
-        client = self.get_installation_client(installation_id)
-        repo = client.get_repo(repo_full_name)
-        pr = repo.get_pull(pr_number)
-        
-        pr.create_issue_comment(body)
-
-    def get_file_content(self, installation_id: int, repo_full_name: str, path: str, branch: str) -> str:
-        client = self.get_installation_client(installation_id)
-        repo = client.get_repo(repo_full_name)
-        file_content = repo.get_contents(path, ref=branch)
-        return file_content.decoded_content.decode('utf-8')
-
-    def post_suggestion_comment(self, installation_id: int, repo_full_name: str, pr_number: int, commit_sha: str, path: str, line_number: int, suggestion_code: str):
-        if not self.integration:
-            return
-            
-        client = self.get_installation_client(installation_id)
-        repo = client.get_repo(repo_full_name)
-        pr = repo.get_pull(pr_number)
-        
-        body = f"🤖 **Verto Auto-Fixer**\nI noticed an opportunity to optimize this code (e.g., fixing an N+1 query or improving performance). Here is a suggested fix:\n\n```suggestion\n{suggestion_code}\n```"
-        
-        # In PyGithub, creating a line-specific comment requires the line number in the current file.
-        # Note: If `line` is not supported in an older PyGithub version, we can fallback to a general PR comment.
+    def get_file_content(self, installation_id: int, repo_full_name: str, path: str, ref: str) -> str | None:
         try:
-            pr.create_review_comment(
-                body=body,
-                commit_id=repo.get_commit(commit_sha),
-                path=path,
-                line=line_number,
-                side="RIGHT"
-            )
-        except Exception as e:
-            print(f"Failed to create inline suggestion, falling back to general comment: {e}")
-            pr.create_issue_comment(f"🤖 **Verto Auto-Fixer**\nI found an optimization for `{path}` around line {line_number}:\n```python\n{suggestion_code}\n```\n*(Please apply this fix manually as the inline suggestion failed).*")
+            content = self.client(installation_id).get_repo(repo_full_name).get_contents(path, ref=ref)
+        except GithubException as exc:
+            if exc.status == 404:
+                return None
+            raise
+        if isinstance(content, list):  # path is a directory
+            return None
+        return content.decoded_content.decode("utf-8", errors="replace")
 
+    def key_history(self, installation_id: int, repo_full_name: str, path: str, key: str,
+                    ref: str, limit: int = 10) -> list[dict]:
+        """Recent commits on `ref` that changed `key` inside `path` (newest first)."""
+        repo = self.client(installation_id).get_repo(repo_full_name)
+        out = []
+        for commit in repo.get_commits(sha=ref, path=path)[:limit]:
+            for f in commit.files:
+                if f.filename == path and f.patch and key in f.patch:
+                    c = commit.commit
+                    out.append({
+                        "sha": commit.sha,
+                        "author": commit.author.login if commit.author else c.author.name,
+                        "date": c.author.date.date().isoformat(),
+                        "message": c.message.splitlines()[0][:120],
+                    })
+        return out
+
+    # ---- writes -----------------------------------------------------------
+    def set_commit_status(self, installation_id: int, repo_full_name: str, commit_sha: str, state: str,
+                          description: str, context: str = "Verto Deploy Check") -> None:
+        """state: error | failure | pending | success. Description max 140 chars."""
+        if not self.integration:
+            return
+        repo = self.client(installation_id).get_repo(repo_full_name)
+        repo.get_commit(commit_sha).create_status(
+            state=state, description=description[:140], context=context,
+            target_url=os.environ.get("DASHBOARD_URL", "https://verto-phi.vercel.app") + "/dashboard/history")
+
+    def upsert_pr_comment(self, installation_id: int, repo_full_name: str, pr_number: int, body: str) -> None:
+        """Edit Verto's previous summary comment instead of adding a new one on every push."""
+        if not self.integration:
+            return
+        marker = "<!-- verto-report -->"
+        issue = self.client(installation_id).get_repo(repo_full_name).get_issue(pr_number)
+        for comment in issue.get_comments():
+            if marker in (comment.body or ""):
+                comment.edit(marker + "\n" + body)
+                return
+        issue.create_comment(marker + "\n" + body)
+
+    def post_suggestion(self, installation_id: int, repo_full_name: str, pr_number: int, commit_sha: str,
+                        path: str, start_line: int, end_line: int, suggestion: str, note: str) -> None:
+        """Multi-line review comment with a ```suggestion block replacing lines start..end."""
+        if not self.integration:
+            return
+        repo = self.client(installation_id).get_repo(repo_full_name)
+        pr = repo.get_pull(pr_number)
+        body = f"**Verto Auto-Fix**: {note}\n\n```suggestion\n{suggestion}\n```"
+        kwargs = dict(body=body, commit=repo.get_commit(commit_sha), path=path, line=end_line, side="RIGHT")
+        if start_line < end_line:
+            kwargs.update(start_line=start_line, start_side="RIGHT")
+        try:
+            pr.create_review_comment(**kwargs)
+        except GithubException as exc:
+            # 422 when the range isn't part of the diff; fall back to a plain comment.
+            logger.warning("Inline suggestion failed (%s); posting as a regular comment", exc.status)
+            pr.create_issue_comment(f"**Verto Auto-Fix** for `{path}` lines {start_line}-{end_line}: {note}\n\n"
+                                    f"```\n{suggestion}\n```")
+
+
+def verify_user_owns_installation(oauth_code: str, installation_id: str) -> bool:
+    """Exchange the GitHub OAuth code from the install redirect for a user token and confirm
+    the installation is one that user can access. Prevents linking someone else's installation."""
+    client_id, secret = os.environ.get("GITHUB_CLIENT_ID"), os.environ.get("GITHUB_CLIENT_SECRET")
+    with httpx.Client(timeout=10) as http:
+        token_resp = http.post("https://github.com/login/oauth/access_token",
+                               data={"client_id": client_id, "client_secret": secret, "code": oauth_code},
+                               headers={"Accept": "application/json"})
+        user_token = token_resp.json().get("access_token")
+        if not user_token:
+            return False
+        resp = http.get("https://api.github.com/user/installations",
+                        headers={"Authorization": f"Bearer {user_token}", "Accept": "application/vnd.github+json"})
+        if resp.status_code != 200:
+            return False
+        return any(str(i["id"]) == str(installation_id) for i in resp.json().get("installations", []))
+
+
+class RepoContext:
+    """Async, read-only view of one repo at the PR head, handed to check engines."""
+
+    def __init__(self, gh: GitHubService, installation_id: int, repo_full_name: str, head_ref: str, base_ref: str):
+        self.gh, self.installation_id, self.repo = gh, installation_id, repo_full_name
+        self.head_ref, self.base_ref = head_ref, base_ref
+        self._files: dict[str, str | None] = {}
+
+    async def get_file(self, path: str) -> str | None:
+        if path not in self._files:
+            self._files[path] = await asyncio.to_thread(
+                self.gh.get_file_content, self.installation_id, self.repo, path, self.head_ref)
+        return self._files[path]
+
+    async def key_history(self, path: str, key: str) -> list[dict]:
+        return await asyncio.to_thread(
+            self.gh.key_history, self.installation_id, self.repo, path, key, self.base_ref)

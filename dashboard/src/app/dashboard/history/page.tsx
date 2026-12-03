@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, AlertTriangle, XCircle, Search, Filter, ChevronDown, ChevronUp, Activity, Clock } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, XCircle, Search, ChevronDown, ChevronUp, Activity, Clock } from 'lucide-react';
 import { useAuth } from '@clerk/nextjs';
+import { API_URL } from '@/lib/api';
 
 export default function HistoryPage() {
-  const [checks, setChecks] = useState([]);
+  const [checks, setChecks] = useState<any[]>([]);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed' | 'other'>('all');
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const { getToken } = useAuth();
@@ -15,8 +18,7 @@ export default function HistoryPage() {
       try {
         const token = await getToken();
         const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const res = await fetch(`${API_URL}/api/checks`, { headers });
+        const res = await fetch(`${API_URL}/api/checks?limit=100`, { headers });
         if (res.ok) {
           setChecks(await res.json());
         }
@@ -28,6 +30,13 @@ export default function HistoryPage() {
     }
     fetchData();
   }, []);
+
+  const q = query.trim().toLowerCase();
+  const visible = checks.filter((c) => {
+    const matchesQuery = !q || c.repo_name?.toLowerCase().includes(q) || c.commit_sha?.toLowerCase().startsWith(q) || String(c.pr_number) === q.replace('#', '');
+    const matchesStatus = statusFilter === 'all' || (statusFilter === 'other' ? !['success', 'failed'].includes(c.status) : c.status === statusFilter);
+    return matchesQuery && matchesStatus;
+  });
 
   const toggleExpand = (id: number) => {
     setExpandedId(expandedId === id ? null : id);
@@ -47,15 +56,27 @@ export default function HistoryPage() {
       <div className="flex gap-3">
         <div className="flex-1 relative">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input 
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search checks"
+             
             type="text" 
-            placeholder="Search checks by repo or commit..." 
+            placeholder="Search by repo, commit or PR number..." 
             className="w-full bg-white border border-gray-200 rounded-lg py-2.5 pl-9 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-400 shadow-sm"
           />
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:text-gray-900 hover:border-gray-300 transition-all font-medium shadow-sm">
-          <Filter className="w-4 h-4" /> Filter
-        </button>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          aria-label="Filter by status"
+          className="px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+        >
+          <option value="all">All statuses</option>
+          <option value="success">Safe</option>
+          <option value="failed">Blocked</option>
+          <option value="other">Pending / error</option>
+        </select>
       </div>
 
       {/* Table */}
@@ -80,20 +101,20 @@ export default function HistoryPage() {
                     </td>
                   </tr>
                 ))
-              ) : checks.length === 0 ? (
+              ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-5 py-16 text-center">
                     <div className="flex flex-col items-center">
                       <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center mb-3">
                         <Clock className="w-6 h-6 text-gray-300" />
                       </div>
-                      <p className="text-sm font-medium text-gray-500">No deploy checks found.</p>
+                      <p className="text-sm font-medium text-gray-500">{checks.length === 0 ? 'No deploy checks found.' : 'No checks match your filters.'}</p>
                       <p className="text-xs text-gray-400 mt-1">Checks will appear here once a PR is opened.</p>
                     </div>
                   </td>
                 </tr>
               ) : (
-                checks.map((check: any) => (
+                visible.map((check: any) => (
                   <React.Fragment key={check.id}>
                     <tr 
                       className="hover:bg-gray-50/80 transition-colors cursor-pointer group"
@@ -106,7 +127,7 @@ export default function HistoryPage() {
                         }`}>
                           {check.status === 'success' ? <ShieldCheck className="w-3.5 h-3.5" /> : 
                            check.status === 'failed' ? <XCircle className="w-3.5 h-3.5" /> : <Activity className="w-3.5 h-3.5" />}
-                          {check.status === 'success' ? 'Safe' : check.status === 'failed' ? 'Blocked' : 'Pending'}
+                          {check.status === 'success' ? 'Safe' : check.status === 'failed' ? 'Blocked' : check.status === 'error' ? 'Error' : 'Pending'}
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
@@ -116,7 +137,7 @@ export default function HistoryPage() {
                         </div>
                       </td>
                       <td className="px-5 py-3.5 font-mono text-gray-500 text-xs">
-                        {check.commit_sha.substring(0, 7)}
+                        {check.commit_sha?.substring(0, 7)}
                       </td>
                       <td className="px-5 py-3.5 text-gray-500 text-xs">
                         {new Date(check.created_at).toLocaleString()}
@@ -133,6 +154,14 @@ export default function HistoryPage() {
                       <tr className="bg-gray-50/50">
                         <td colSpan={5} className="px-6 py-5">
                           <div className="space-y-3 max-w-4xl">
+                            {check.summary_text && (
+                              <div className="p-4 bg-blue-50/60 border border-blue-100 rounded-lg text-sm text-gray-700">
+                                {check.confidence_score !== null && (
+                                  <span className="font-semibold text-gray-900 mr-2">Confidence {check.confidence_score}/100.</span>
+                                )}
+                                {check.summary_text}
+                              </div>
+                            )}
                             {check.results?.map((r: any, idx: number) => (
                               <div key={idx} className="flex gap-4 p-4 bg-white border border-gray-100 rounded-lg shadow-sm">
                                 <div className="mt-0.5 flex-shrink-0">
@@ -142,6 +171,9 @@ export default function HistoryPage() {
                                 <div>
                                   <div className="font-semibold text-gray-900 text-sm">{r.check_name}</div>
                                   <div className="text-gray-500 text-sm mt-1 leading-relaxed">{r.details?.finding || 'No details provided.'}</div>
+                                  {r.status !== 'safe' && r.details?.recommendation && (
+                                    <div className="text-gray-700 text-xs mt-2"><span className="font-semibold">Fix: </span>{r.details.recommendation}</div>
+                                  )}
                                 </div>
                               </div>
                             ))}

@@ -23,13 +23,13 @@ export function InteractiveProblemSection() {
         {/* Clean 2x2 Grid Design */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
           
-          {/* Card 1: Config Archaeology & Graph Memory (Capi) */}
+          {/* Card 1: Config Archaeology */}
           <div className="group bg-white/60 backdrop-blur-xl rounded-3xl border border-white/80 shadow-lg shadow-gray-200/20 hover:shadow-2xl hover:shadow-gray-200/40 transition-all duration-500 overflow-hidden flex flex-col">
             <div className="h-48 bg-white/40 border-b border-white/50 p-6 relative flex items-center justify-center overflow-hidden">
               <div className="absolute inset-0 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:16px_16px] opacity-30"></div>
               {/* Abstract Visual */}
               <div className="relative z-10 w-full max-w-[280px] bg-rose-950 text-rose-100 rounded-xl p-4 shadow-lg border border-rose-800">
-                <div className="text-[10px] font-mono text-rose-300 mb-1">CAPI ARCHAEOLOGY ENGINE</div>
+                <div className="text-[10px] font-mono text-rose-300 mb-1">CONFIG ARCHAEOLOGY</div>
                 <div className="text-xs font-mono text-rose-200">DB_POOL_SIZE = 30</div>
                 <div className="mt-3 bg-rose-500/30 border border-rose-400/50 rounded p-2 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -43,7 +43,7 @@ export function InteractiveProblemSection() {
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">Config Archaeology</h3>
               <p className="text-gray-600 leading-relaxed">
-                Powered by Capi&apos;s neuro-symbolic graph memory (Cognee), Verto audits environment variables against historical commits and past production outages.
+                Verto checks every config change against its git history and the incidents your team recorded, then scores the risk.
               </p>
             </div>
           </div>
@@ -75,7 +75,7 @@ export function InteractiveProblemSection() {
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">Missing Secrets</h3>
               <p className="text-gray-600 leading-relaxed">
-                Verto statically analyzes your codebase to ensure every referenced environment variable exists in your <code className="bg-gray-100 px-1 rounded">.env.example</code>.
+                Verto checks that every newly referenced environment variable exists in Vercel or your <code className="bg-gray-100 px-1 rounded">.env.example</code>.
               </p>
             </div>
           </div>
@@ -100,7 +100,7 @@ export function InteractiveProblemSection() {
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">Bad Migrations</h3>
               <p className="text-gray-600 leading-relaxed">
-                Catch dropped columns, missing indexes, and destructive schema changes before they wipe out production data.
+                Catch dropped columns, table-locking index builds, and destructive schema changes before they wipe out production data.
               </p>
             </div>
           </div>
@@ -128,7 +128,7 @@ export function InteractiveProblemSection() {
               </div>
               <h3 className="text-2xl font-bold text-gray-900 mb-3">N+1 Queries</h3>
               <p className="text-gray-600 leading-relaxed">
-                Verto traces data flow and ORM patterns to flag performance bottlenecks like database queries inside loops.
+                Verto finds ORM calls inside loops to flag performance bottlenecks like database queries inside loops.
               </p>
             </div>
           </div>
