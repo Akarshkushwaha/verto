@@ -1,0 +1,7 @@
+"""Smoke test for Verto: this loop should be flagged as an N+1 query."""
+
+
+def report(db, users):
+    for u in users:
+        orders = db.query(Order).filter(Order.user_id == u.id).all()
+        print(u.id, len(orders))
