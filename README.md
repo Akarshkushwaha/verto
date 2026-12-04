@@ -42,7 +42,7 @@ The verdict is deterministic:
 - Otherwise any caution result means CAUTION.
 - Otherwise SAFE.
 
-The LLM (Llama 3.3 70B on Groq) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
+The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
 
 ---
 

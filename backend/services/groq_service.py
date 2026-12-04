@@ -1,4 +1,4 @@
-"""LLM calls via Groq (OpenAI-compatible API, very low latency for Llama models).
+"""LLM calls via Groq (OpenAI-compatible API, very low latency inference).
 
 The LLM is used only where language is the point: writing the human summary and
 proposing a code fix. The pass/fail verdict and confidence score are computed
@@ -13,7 +13,7 @@ from groq import AsyncGroq
 
 logger = logging.getLogger("verto.llm")
 
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 
 class GroqService:
