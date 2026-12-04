@@ -48,6 +48,10 @@ The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`) is used o
 
 ## Architecture
 
+![Verto architecture: current design and the scaled-out design](docs/architecture.svg)
+
+### Request flow
+
 ```mermaid
 sequenceDiagram
     participant Dev as Developer
@@ -85,6 +89,22 @@ sequenceDiagram
 - `backend/checks/`: one class per engine, all behind a `BaseCheck` interface. `CheckRunner` runs the engines concurrently with `asyncio.gather`, gives each a timeout, and turns a crash into a caution result.
 - `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), Groq, Slack and Discord.
 - `dashboard/`: a Next.js App Router app with Clerk. It shows history, settings, custom rules, incident memory and per-check toggles.
+
+### Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| Backend | FastAPI + Uvicorn | The work is I/O-bound (GitHub, LLM, DB). It is async-native, and Pydantic validation and DI come built in. |
+| Frontend | Next.js (App Router) + Tailwind | One framework for the marketing pages and the dashboard. Middleware handles route protection, and it deploys natively to Vercel. |
+| Auth | Clerk | Hosted auth. The backend verifies RS256 JWTs against cached JWKS public keys and stores no passwords. |
+| Database | PostgreSQL (Neon) + SQLAlchemy 2 + Alembic | The data is relational and needs joins and aggregates. JSON columns hold the engine-specific details, and migrations are versioned. |
+| Integration | GitHub App (PyGithub) | Short-lived, per-installation tokens with fine-grained permissions, plus webhooks and a bot identity. |
+| LLM | Groq (`openai/gpt-oss-120b`) | Fast and cheap, with an OpenAI-compatible API and JSON mode. Used for text only, never for the verdict. |
+| Hosting | Render (API), Vercel (dashboard) | Git-push deploys. Render runs a long-lived process, which the background tasks need. |
+
+### Database design
+
+![Verto database schema](docs/database.svg)
 
 **Data model** (Postgres, migrations with Alembic)
 - `user_installations`: Clerk user ↔ GitHub installation, integration settings, disabled checks. The Vercel token is Fernet-encrypted.
