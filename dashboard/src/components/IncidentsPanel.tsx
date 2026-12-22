@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
-import { AlertOctagon, Trash2 } from "lucide-react";
-import { API_URL } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useApi } from "@/lib/useApi";
 
 type Incident = {
   id: number;
@@ -20,24 +19,19 @@ const EMPTY = { config_key: "", severity: "P1", notes: "", repo_name: "", safe_m
 
 /** Incident memory for Config Archaeology: incidents raise the danger score of the key they name. */
 export function IncidentsPanel({ enabled }: { enabled: boolean }) {
-  const { getToken } = useAuth();
+  const api = useApi();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const authHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const token = await getToken();
-    return token ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } : { "Content-Type": "application/json" };
-  }, [getToken]);
-
   useEffect(() => {
     if (!enabled) return;
     (async () => {
-      const res = await fetch(`${API_URL}/api/incidents`, { headers: await authHeaders() });
+      const res = await api("/api/incidents");
       if (res.ok) setIncidents(await res.json());
     })().catch(() => {});
-  }, [enabled, authHeaders]);
+  }, [enabled, api]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,88 +46,88 @@ export function IncidentsPanel({ enabled }: { enabled: boolean }) {
       safe_max: form.safe_max === "" ? null : Number(form.safe_max),
     };
     try {
-      const res = await fetch(`${API_URL}/api/incidents`, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+      const res = await api("/api/incidents", { method: "POST", body });
       if (res.ok) {
         const created = await res.json();
         setIncidents((prev) => [created, ...prev]);
         setForm(EMPTY);
       } else {
         const data = await res.json().catch(() => ({}));
-        setError(typeof data.detail === "string" ? data.detail : "Check the key (UPPER_SNAKE_CASE) and bounds.");
+        setError(typeof data.detail === "string" ? data.detail : "Check the key (UPPER_SNAKE_CASE) and the safe range.");
       }
+    } catch {
+      setError("The Verto API didn't answer. Try again.");
     } finally {
       setSaving(false);
     }
   };
 
   const remove = async (id: number) => {
-    const res = await fetch(`${API_URL}/api/incidents/${id}`, { method: "DELETE", headers: await authHeaders() });
-    if (res.ok) setIncidents((prev) => prev.filter((i) => i.id !== id));
+    try {
+      const res = await api(`/api/incidents/${id}`, { method: "DELETE" });
+      if (res.ok) setIncidents((prev) => prev.filter((i) => i.id !== id));
+    } catch {
+      setError("The incident wasn't deleted. Try again.");
+    }
   };
 
-  const input = "w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30";
+  const set = (key: keyof typeof EMPTY) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-      <div className="flex items-center gap-2 mb-1">
-        <AlertOctagon className="w-4 h-4 text-rose-500" />
-        <h2 className="text-sm font-semibold text-gray-900">Incident Memory</h2>
-      </div>
-      <p className="text-xs text-gray-500 mb-4">
-        Record an outage caused by a config value. Future PRs that change that key get a higher danger score,
-        and values outside the safe range are blocked.
+    <section>
+      <h2 className="wide text-[24px]">Incident memory</h2>
+      <p className="mt-1.5 text-muted">
+        Record an outage caused by a config value. Later pull requests that touch that key score higher, and values outside the safe range are held.
       </p>
 
       {!enabled ? (
-        <p className="text-xs text-gray-400">Connect a repository first.</p>
+        <p className="mt-4 rounded-md bg-panel p-4">Connect a repository first.</p>
       ) : (
         <>
-          <form onSubmit={submit} className="space-y-2 mb-4">
-            <div className="grid grid-cols-3 gap-2">
-              <input className={`${input} col-span-2 font-mono`} placeholder="DB_POOL_SIZE" required
-                value={form.config_key} onChange={(e) => setForm({ ...form, config_key: e.target.value })} />
-              <select className={input} value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })}>
+          <form onSubmit={submit} className="mt-5 grid grid-cols-2 gap-3">
+            <label className="col-span-2 font-semibold" htmlFor="inc-key">Config key
+              <input id="inc-key" className="field code mt-1.5 font-normal" placeholder="DB_POOL_SIZE" required value={form.config_key} onChange={set("config_key")} />
+            </label>
+            <label className="font-semibold" htmlFor="inc-min">Safe minimum
+              <input id="inc-min" className="field mt-1.5 font-normal" type="number" step="any" placeholder="Optional" value={form.safe_min} onChange={set("safe_min")} />
+            </label>
+            <label className="font-semibold" htmlFor="inc-max">Safe maximum
+              <input id="inc-max" className="field mt-1.5 font-normal" type="number" step="any" placeholder="Optional" value={form.safe_max} onChange={set("safe_max")} />
+            </label>
+            <label className="font-semibold" htmlFor="inc-sev">Severity
+              <select id="inc-sev" className="field mt-1.5 font-normal" value={form.severity} onChange={set("severity")}>
                 {["P0", "P1", "P2", "P3"].map((s) => <option key={s}>{s}</option>)}
               </select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input className={input} type="number" step="any" placeholder="Safe min (optional)"
-                value={form.safe_min} onChange={(e) => setForm({ ...form, safe_min: e.target.value })} />
-              <input className={input} type="number" step="any" placeholder="Safe max (optional)"
-                value={form.safe_max} onChange={(e) => setForm({ ...form, safe_max: e.target.value })} />
-            </div>
-            <input className={input} placeholder="Repository owner/name (blank = all repos)"
-              value={form.repo_name} onChange={(e) => setForm({ ...form, repo_name: e.target.value })} />
-            <textarea className={input} rows={2} placeholder="What happened? e.g. pool of 20 exhausted DB memory"
-              value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            {error && <p className="text-xs text-red-600">{error}</p>}
-            <button type="submit" disabled={saving} className="btn-primary text-xs disabled:opacity-60">
-              {saving ? "Saving..." : "Record incident"}
-            </button>
+            </label>
+            <label className="font-semibold" htmlFor="inc-repo">Repository
+              <input id="inc-repo" className="field mt-1.5 font-normal" placeholder="All of them" title="owner/name, or leave blank for all repositories" value={form.repo_name} onChange={set("repo_name")} />
+            </label>
+            <label className="col-span-2 font-semibold" htmlFor="inc-notes">What happened
+              <textarea id="inc-notes" className="field mt-1.5 font-normal" rows={2} placeholder="A pool of 50 used up the database memory" value={form.notes} onChange={set("notes")} />
+            </label>
+            {error && <p role="alert" className="col-span-2 font-semibold text-stop">{error}</p>}
+            <button type="submit" disabled={saving} className="btn col-span-2 justify-self-start">{saving ? "Saving" : "Record incident"}</button>
           </form>
 
-          <div className="space-y-2">
-            {incidents.length === 0 && <p className="text-xs text-gray-400">No incidents recorded.</p>}
+          <ul className="mt-6 border-t-2 border-ink">
+            {incidents.length === 0 && <li className="py-4 text-muted">No incidents recorded.</li>}
             {incidents.map((i) => (
-              <div key={i.id} className="flex items-start justify-between gap-2 p-2 rounded-lg border border-gray-100">
+              <li key={i.id} className="flex items-start justify-between gap-3 border-b border-rule py-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-gray-900">{i.config_key}</span>
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">{i.severity}</span>
-                    {(i.safe_min !== null || i.safe_max !== null) && (
-                      <span className="text-[10px] text-gray-500">safe {i.safe_min ?? "-∞"}–{i.safe_max ?? "∞"}</span>
-                    )}
-                  </div>
-                  {i.notes && <p className="text-xs text-gray-500 truncate">{i.notes}</p>}
+                  <p className="code truncate text-[14px] font-semibold">{i.config_key}</p>
+                  <p className="text-[15px] text-muted">
+                    {i.severity}{(i.safe_min !== null || i.safe_max !== null) && `, safe from ${i.safe_min ?? "any"} to ${i.safe_max ?? "any"}`}
+                  </p>
+                  {i.notes && <p className="text-[15px]">{i.notes}</p>}
                 </div>
-                <button onClick={() => remove(i.id)} className="text-gray-400 hover:text-red-500" aria-label="Delete incident">
-                  <Trash2 className="w-3.5 h-3.5" />
+                <button type="button" onClick={() => remove(i.id)} className="grid h-11 w-11 flex-none place-items-center rounded-md hover:bg-panel hover:text-stop" aria-label={`Delete incident for ${i.config_key}`}>
+                  <Trash2 className="h-[18px] w-[18px]" />
                 </button>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </>
       )}
-    </div>
+    </section>
   );
 }

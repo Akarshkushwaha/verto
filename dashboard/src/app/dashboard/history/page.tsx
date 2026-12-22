@@ -1,196 +1,139 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { ShieldCheck, AlertTriangle, XCircle, Search, ChevronDown, ChevronUp, Activity, Clock } from 'lucide-react';
-import { useAuth } from '@clerk/nextjs';
-import { API_URL } from '@/lib/api';
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { useApi } from "@/lib/useApi";
+import { signalLabel, signalOf, type DeployCheck } from "@/lib/checks";
 
-export default function HistoryPage() {
-  const [checks, setChecks] = useState<any[]>([]);
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failed' | 'other'>('all');
-  const [loading, setLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const { getToken } = useAuth();
+const FILTERS = [
+  ["all", "All"],
+  ["success", "Got through"],
+  ["failed", "Held"],
+  ["other", "Pending or error"],
+] as const;
+type Filter = (typeof FILTERS)[number][0];
+
+function History() {
+  const api = useApi();
+  const openParam = Number(useSearchParams().get("open")) || null;
+  const [checks, setChecks] = useState<DeployCheck[]>([]);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [openId, setOpenId] = useState<number | null>(openParam);
 
   useEffect(() => {
-    async function fetchData() {
+    (async () => {
       try {
-        const token = await getToken();
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const res = await fetch(`${API_URL}/api/checks?limit=100`, { headers });
-        if (res.ok) {
-          setChecks(await res.json());
-        }
-      } catch (err) {
-        console.error("Failed to fetch history:", err);
-      } finally {
-        setLoading(false);
+        const res = await api("/api/checks?limit=100");
+        if (!res.ok) throw new Error("API error");
+        setChecks(await res.json());
+        setState("ready");
+      } catch {
+        setState("error");
       }
-    }
-    fetchData();
-  }, []);
+    })();
+  }, [api]);
+
+  // Arriving from the overview: bring the chosen check into view.
+  useEffect(() => {
+    if (state === "ready" && openParam) document.getElementById(`check-${openParam}`)?.scrollIntoView({ block: "nearest" });
+  }, [state, openParam]);
 
   const q = query.trim().toLowerCase();
   const visible = checks.filter((c) => {
-    const matchesQuery = !q || c.repo_name?.toLowerCase().includes(q) || c.commit_sha?.toLowerCase().startsWith(q) || String(c.pr_number) === q.replace('#', '');
-    const matchesStatus = statusFilter === 'all' || (statusFilter === 'other' ? !['success', 'failed'].includes(c.status) : c.status === statusFilter);
-    return matchesQuery && matchesStatus;
+    const matchesQuery = !q || c.repo_name?.toLowerCase().includes(q) || c.commit_sha?.toLowerCase().startsWith(q) || String(c.pr_number) === q.replace("#", "");
+    const matchesFilter = filter === "all" || (filter === "other" ? !["success", "failed"].includes(c.status) : c.status === filter);
+    return matchesQuery && matchesFilter;
   });
 
-  const toggleExpand = (id: number) => {
-    setExpandedId(expandedId === id ? null : id);
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Deploy History</h1>
-          <p className="text-sm text-gray-500 mt-1">Review past deployment checks and their results.</p>
+    <>
+      <h1 className="display text-[clamp(34px,4.6vw,56px)]">History</h1>
+
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <input
+          id="history-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+          aria-label="Search checks" placeholder="Repository, commit or PR number"
+          className="field sm:!w-[320px]"
+        />
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          {FILTERS.map(([id, label]) => (
+            <button
+              key={id} type="button" onClick={() => setFilter(id)} aria-pressed={filter === id}
+              className={`min-h-11 rounded-md px-3.5 text-[15px] font-semibold ${filter === id ? "bg-ink text-paper" : "bg-panel hover:underline"}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Controls */}
-      <div className="flex gap-3">
-        <div className="flex-1 relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search checks"
-             
-            type="text" 
-            placeholder="Search by repo, commit or PR number..." 
-            className="w-full bg-white border border-gray-200 rounded-lg py-2.5 pl-9 pr-4 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all placeholder:text-gray-400 shadow-sm"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-          aria-label="Filter by status"
-          className="px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-        >
-          <option value="all">All statuses</option>
-          <option value="success">Safe</option>
-          <option value="failed">Blocked</option>
-          <option value="other">Pending / error</option>
-        </select>
-      </div>
+      <ul className="mt-7 border-t-2 border-ink">
+        {state === "loading" && [1, 2, 3, 4, 5].map((i) => <li key={i} className="skeleton my-3 h-14" />)}
+        {state === "error" && <li className="py-14 text-[17px]">The Verto API didn&apos;t answer. Reload the page to try again.</li>}
+        {state === "ready" && visible.length === 0 && (
+          <li className="py-14">
+            <p className="wide text-[22px]">{checks.length === 0 ? "No checks yet" : "Nothing matches"}</p>
+            <p className="mt-1 text-muted">{checks.length === 0 ? "Open a pull request on a connected repository and it will show up here." : "Try another search or a different filter."}</p>
+          </li>
+        )}
+        {visible.map((c) => {
+          const open = openId === c.id;
+          return (
+            <li key={c.id} id={`check-${c.id}`} className="border-b border-rule">
+              <button
+                type="button" onClick={() => setOpenId(open ? null : c.id)} aria-expanded={open}
+                className="grid min-h-[72px] w-full grid-cols-[18px_minmax(0,1fr)_auto_20px] items-center gap-x-4 py-3 text-left hover:bg-panel md:grid-cols-[18px_100px_minmax(0,1fr)_100px_170px_52px_20px]"
+              >
+                <span className="lamp !h-[18px] !w-[18px]" data-s={signalOf(c)} />
+                <span className="hidden font-bold md:block">{signalLabel(c)}</span>
+                <span className="min-w-0">
+                  <span className="block truncate font-bold">{c.repo_name} <span className="font-medium text-muted">#{c.pr_number}</span></span>
+                  <span className="block text-[15px] text-muted md:hidden">{signalLabel(c)}, {new Date(c.created_at).toLocaleDateString()}</span>
+                </span>
+                <span className="code hidden text-[14px] text-muted md:block">{c.commit_sha?.slice(0, 7)}</span>
+                <span className="hidden text-[15px] text-muted md:block">{new Date(c.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>
+                <span className="tnum text-right text-[24px] font-extrabold tracking-tight">{c.confidence_score ?? ""}</span>
+                <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} />
+              </button>
+              {open && <Details check={c} />}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
 
-      {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/80 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5">Repository</th>
-                <th className="px-5 py-3.5">Commit</th>
-                <th className="px-5 py-3.5">Date</th>
-                <th className="px-5 py-3.5"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 text-sm">
-              {loading ? (
-                [1, 2, 3, 4].map(i => (
-                  <tr key={i}>
-                    <td colSpan={5} className="px-5 py-4">
-                      <div className="h-6 bg-gray-50 rounded-lg animate-pulse w-full" />
-                    </td>
-                  </tr>
-                ))
-              ) : visible.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-16 text-center">
-                    <div className="flex flex-col items-center">
-                      <div className="w-12 h-12 bg-gray-50 rounded-xl flex items-center justify-center mb-3">
-                        <Clock className="w-6 h-6 text-gray-300" />
-                      </div>
-                      <p className="text-sm font-medium text-gray-500">{checks.length === 0 ? 'No deploy checks found.' : 'No checks match your filters.'}</p>
-                      <p className="text-xs text-gray-400 mt-1">Checks will appear here once a PR is opened.</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                visible.map((check: any) => (
-                  <React.Fragment key={check.id}>
-                    <tr 
-                      className="hover:bg-gray-50/80 transition-colors cursor-pointer group"
-                      onClick={() => toggleExpand(check.id)}
-                    >
-                      <td className="px-5 py-3.5">
-                        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
-                          check.status === 'success' ? 'badge-safe' : 
-                          check.status === 'failed' ? 'badge-danger' : 'badge-caution'
-                        }`}>
-                          {check.status === 'success' ? <ShieldCheck className="w-3.5 h-3.5" /> : 
-                           check.status === 'failed' ? <XCircle className="w-3.5 h-3.5" /> : <Activity className="w-3.5 h-3.5" />}
-                          {check.status === 'success' ? 'Safe' : check.status === 'failed' ? 'Blocked' : check.status === 'error' ? 'Error' : 'Pending'}
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <div className="font-semibold text-gray-900 flex items-center gap-2">
-                          {check.repo_name}
-                          <span className="text-gray-400 font-mono text-xs font-normal">#{check.pr_number}</span>
-                        </div>
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-gray-500 text-xs">
-                        {check.commit_sha?.substring(0, 7)}
-                      </td>
-                      <td className="px-5 py-3.5 text-gray-500 text-xs">
-                        {new Date(check.created_at).toLocaleString()}
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        {expandedId === check.id ? 
-                          <ChevronUp className="w-4 h-4 text-gray-400 inline-block" /> : 
-                          <ChevronDown className="w-4 h-4 text-gray-300 inline-block group-hover:text-gray-500 transition-colors" />}
-                      </td>
-                    </tr>
-                    
-                    {/* Expanded Details Row */}
-                    {expandedId === check.id && (
-                      <tr className="bg-gray-50/50">
-                        <td colSpan={5} className="px-6 py-5">
-                          <div className="space-y-3 max-w-4xl">
-                            {check.summary_text && (
-                              <div className="p-4 bg-blue-50/60 border border-blue-100 rounded-lg text-sm text-gray-700">
-                                {check.confidence_score !== null && (
-                                  <span className="font-semibold text-gray-900 mr-2">Confidence {check.confidence_score}/100.</span>
-                                )}
-                                {check.summary_text}
-                              </div>
-                            )}
-                            {check.results?.map((r: any, idx: number) => (
-                              <div key={idx} className="flex gap-4 p-4 bg-white border border-gray-100 rounded-lg shadow-sm">
-                                <div className="mt-0.5 flex-shrink-0">
-                                  {r.status === 'safe' ? <ShieldCheck className="w-5 h-5 text-emerald-500" /> : 
-                                   r.status === 'danger' ? <XCircle className="w-5 h-5 text-red-500" /> : <AlertTriangle className="w-5 h-5 text-amber-500" />}
-                                </div>
-                                <div>
-                                  <div className="font-semibold text-gray-900 text-sm">{r.check_name}</div>
-                                  <div className="text-gray-500 text-sm mt-1 leading-relaxed">{r.details?.finding || 'No details provided.'}</div>
-                                  {r.status !== 'safe' && r.details?.recommendation && (
-                                    <div className="text-gray-700 text-xs mt-2"><span className="font-semibold">Fix: </span>{r.details.recommendation}</div>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                            {(!check.results || check.results.length === 0) && (
-                              <div className="text-sm text-gray-400 italic p-4">No detailed results found.</div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                ))
+/** The eight checks for one pull request, drawn as stops on a line. Problems come first. */
+function Details({ check }: { check: DeployCheck }) {
+  const order = { danger: 0, caution: 1, safe: 2 };
+  const results = [...(check.results ?? [])].sort((a, b) => order[a.status] - order[b.status]);
+  return (
+    <div className="drop-in pb-9 pt-3 md:pl-[34px]">
+      {check.summary_text && <p className="max-w-[72ch] text-[18px] font-medium leading-relaxed">{check.summary_text}</p>}
+      {results.length === 0 && <p className="text-muted">No detailed results were stored for this check.</p>}
+      <ol className="mt-6">
+        {results.map((r, i) => (
+          <li key={`${r.check_name}-${i}`} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 pb-6 last:pb-0">
+            {i < results.length - 1 && <span className="absolute bottom-0 left-[10px] top-4 w-2 bg-ink" aria-hidden="true" />}
+            <span className="relative grid h-7 w-7 place-items-center rounded-full border-[5px] border-ink bg-paper"><span className="lamp !h-3 !w-3" data-s={r.status} /></span>
+            <div className="min-w-0 pt-0.5">
+              <h3 className="font-bold">{r.check_name}</h3>
+              <p className="max-w-[72ch] text-[15px] text-muted [overflow-wrap:anywhere]">{r.details?.finding || "No details provided."}</p>
+              {r.status !== "safe" && r.details?.recommendation && (
+                <p className="mt-2 max-w-[72ch] rounded-md bg-panel px-4 py-3 text-[15px] [overflow-wrap:anywhere]"><strong>Fix: </strong>{r.details.recommendation}</p>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
+}
+
+export default function HistoryPage() {
+  return <Suspense><History /></Suspense>;
 }

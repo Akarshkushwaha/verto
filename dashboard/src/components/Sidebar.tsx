@@ -1,80 +1,74 @@
 "use client";
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Home, Settings, History, LogOut } from 'lucide-react';
-import { UserButton, SignOutButton, useUser } from '@clerk/nextjs';
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { UserButton, SignOutButton, useUser } from "@clerk/nextjs";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Wordmark } from "@/components/Mark";
 
+const STOPS = [
+  { name: "Overview", href: "/dashboard" },
+  { name: "History", href: "/dashboard/history" },
+  { name: "Settings", href: "/dashboard/settings" },
+];
+
+/** Navigation drawn as a line map: three stops, and a train parked at the current one. */
 export function Sidebar() {
   const pathname = usePathname();
   const { user } = useUser();
-
-  const navItems = [
-    { name: 'Dashboard', href: '/dashboard', icon: Home },
-    { name: 'Deploy History', href: '/dashboard/history', icon: History },
-    { name: 'Team Settings', href: '/dashboard/settings', icon: Settings },
-  ];
+  const at = STOPS.findIndex((s) => s.href === pathname);
 
   return (
-    <div className="w-60 bg-white border-r border-gray-200 flex flex-col h-screen">
-      {/* Logo */}
-      <div className="px-5 py-5">
-        <Link href="/" className="flex items-center gap-2.5 group w-fit">
-          <img src="/logo.png" alt="Verto Logo" className="w-8 h-8" />
-          <span className="text-base font-bold text-gray-900 tracking-tight">Verto</span>
-        </Link>
+    <aside className="on-livery flex flex-none flex-col bg-livery text-coal lg:h-screen lg:w-[248px]">
+      <div className="flex items-center justify-between py-3 pl-4 pr-2 lg:px-6 lg:pb-8 lg:pt-6">
+        <Link href="/" aria-label="Verto home"><Wordmark /></Link>
+        <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <UserButton />
+        </div>
       </div>
-      
-      {/* Navigation */}
-      <nav className="flex-1 px-3 space-y-0.5 mt-2">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
-          
-          return (
-            <Link 
-              key={item.href}
-              href={item.href} 
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
-                isActive 
-                  ? 'bg-gray-100 text-gray-900' 
-                  : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{item.name}</span>
-            </Link>
-          );
-        })}
+
+      <nav aria-label="Dashboard" className="relative flex lg:flex-col lg:px-6">
+        <span className="absolute left-[40px] top-7 hidden h-28 w-2.5 bg-coal lg:block" aria-hidden="true" />
+        {at >= 0 && (
+          <span
+            className="absolute left-[31px] top-[10px] z-10 hidden h-9 w-7 rounded-lg border-[4px] border-coal bg-white transition-transform duration-500 ease-[cubic-bezier(.5,0,.2,1.1)] lg:block"
+            style={{ transform: `translateY(${at * 56}px)` }}
+            aria-hidden="true"
+          >
+            <span className="absolute inset-x-[3px] top-[4px] h-2.5 rounded-[2px] bg-coal" />
+          </span>
+        )}
+        {STOPS.map((s, i) => (
+          <Link
+            key={s.href}
+            href={s.href}
+            aria-current={i === at ? "page" : undefined}
+            className={`relative flex min-h-12 flex-1 items-center justify-center border-b-4 text-[16px] lg:h-14 lg:flex-none lg:justify-start lg:border-0 lg:pl-14 lg:text-[18px] ${
+              i === at ? "border-coal font-extrabold" : "border-transparent font-medium hover:underline"
+            }`}
+          >
+            <span className="absolute left-[9px] hidden h-6 w-6 rounded-full border-[6px] border-coal bg-white lg:block" aria-hidden="true" />
+            {s.name}
+          </Link>
+        ))}
       </nav>
 
-      {/* User section */}
-      <div className="p-3 border-t border-gray-100">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <UserButton 
-            appearance={{
-              elements: {
-                avatarBox: "w-8 h-8 rounded-full ring-1 ring-gray-200"
-              }
-            }}
-          />
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-medium text-gray-900 leading-tight truncate">
-              {user?.firstName || 'Developer'}
-            </span>
-            <span className="text-xs text-gray-400 truncate">
-              {user?.primaryEmailAddress?.emailAddress || ''}
-            </span>
+      <div className="mt-auto hidden px-6 pb-5 lg:block">
+        <div className="flex items-center gap-3">
+          <UserButton appearance={{ elements: { avatarBox: "w-9 h-9" } }} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold leading-tight">{user?.firstName || "Developer"}</p>
+            <p className="truncate text-[14px]">{user?.primaryEmailAddress?.emailAddress || ""}</p>
           </div>
         </div>
-        
-        <SignOutButton redirectUrl="/">
-          <button className="w-full flex items-center justify-center gap-2 px-3 py-2 mt-1 text-[13px] text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-colors font-medium">
-            <LogOut className="w-3.5 h-3.5" />
-            Sign Out
-          </button>
-        </SignOutButton>
+        <div className="mt-2 flex items-center justify-between">
+          <SignOutButton redirectUrl="/">
+            <button className="min-h-11 font-semibold hover:underline">Sign out</button>
+          </SignOutButton>
+          <ThemeToggle className="-mr-2" />
+        </div>
       </div>
-    </div>
+    </aside>
   );
 }

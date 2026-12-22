@@ -1,224 +1,173 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-/* ═══════════════════════════════════════════
-   VERTO — Hybrid Glass Light Theme
-   ═══════════════════════════════════════════ */
+/* Dark mode is class-based: <html> gets .dark (see ThemeToggle + the init script in layout.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─────────────────────────────────────────────
+   VERTO: the signal box
+   Every pull request is a train. Verto is the signal.
+   Red / amber / green are only ever used for a verdict.
+   ───────────────────────────────────────────── */
+
+@theme inline {
+  --font-sans: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-martian), ui-monospace, Consolas, monospace;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-stop: var(--stop);
+  --color-warn: var(--warn);
+  --color-go: var(--go);
+  --color-link: var(--link);
+  --color-livery: #ffcb05;
+  --color-coal: #131311;
+  --color-express: #0b3df5;
+}
 
 :root {
-  --bg-base: #FAFAFA;
-  --text-primary: #111827;
-  --text-secondary: #6B7280;
-  --text-muted: #9CA3AF;
-  
-  /* Brand accent - soft vibrant blue */
-  --accent-primary: #2563EB;
-  --accent-hover: #1D4ED8;
-  --accent-subtle: #EFF6FF;
-  
-  /* Status colors - softer tones */
-  --status-safe: #059669;
-  --status-safe-bg: rgba(16, 185, 129, 0.1);
-  --status-safe-border: rgba(16, 185, 129, 0.2);
-  
-  --status-danger: #DC2626;
-  --status-danger-bg: rgba(239, 68, 68, 0.1);
-  --status-danger-border: rgba(239, 68, 68, 0.2);
-  
-  --status-caution: #D97706;
-  --status-caution-bg: rgba(245, 158, 11, 0.1);
-  --status-caution-border: rgba(245, 158, 11, 0.2);
+  color-scheme: light;
+  --paper: #ffffff;
+  --panel: #f3f3ef;
+  --ink: #131311;
+  --muted: #5c5b55;
+  --rule: #d9d8d0;
+  --stop: #c8150c;
+  --warn: #945600;
+  --go: #007a40;
+  --link: #0b3df5;
+}
+.dark {
+  color-scheme: dark;
+  --paper: #191917;
+  --panel: #242421;
+  --ink: #f5f4ee;
+  --muted: #aeaca2;
+  --rule: #3c3b36;
+  --stop: #ff7568;
+  --warn: #ffb938;
+  --go: #45d18b;
+  --link: #94acff;
 }
 
-/* Base resets */
-* { box-sizing: border-box; }
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg-base);
-  color: var(--text-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+@layer base {
+  html { scroll-padding-top: 88px; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-archivo), "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #0b3df5; color: #fff; }
+  a, button, input, select, textarea, summary { outline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--link); }
+  .on-livery :focus-visible { outline-color: #131311; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 }
 
-/* ── Mesh Background ── */
-.mesh-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: -1;
-  background-color: #FAFAFA;
-  background-image: 
-    radial-gradient(at 0% 0%, hsla(253,16%,7%,0.03) 0, transparent 50%), 
-    radial-gradient(at 50% 0%, hsla(225,39%,30%,0.04) 0, transparent 50%), 
-    radial-gradient(at 100% 0%, hsla(339,49%,30%,0.04) 0, transparent 50%);
-  overflow: hidden;
+@layer components {
+  /* Wide, heavy lettering, like a nameplate on a locomotive. */
+  .display {
+    font-stretch: 118%;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .wide { font-stretch: 112%; font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+  .code { font-family: var(--font-martian), ui-monospace, Consolas, monospace; font-stretch: 85%; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: 44px; padding: 10px 20px; border-radius: 6px;
+    background: var(--ink); color: var(--paper);
+    font-weight: 700; font-stretch: 106%; font-size: 15px; line-height: 1.2;
+    transition: transform .16s ease, box-shadow .16s ease;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  .btn:hover:not(:disabled) { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 0 #0b3df5; }
+  .btn:active:not(:disabled) { transform: none; box-shadow: none; }
+  .btn:disabled { opacity: .5; }
+  .btn-coal { background: #131311; color: #fff; }
+  .btn-line { background: transparent; color: inherit; border: 2px solid currentColor; padding-block: 8px; }
+
+  .field {
+    width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 6px;
+    border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); font-size: 16px;
+  }
+  .field::placeholder { color: var(--muted); opacity: .75; }
+  .field:hover { border-color: var(--muted); }
+  .field:focus { outline: 3px solid var(--link); outline-offset: -1px; border-color: transparent; }
+
+  .link { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .link:hover { text-decoration-thickness: 3px; }
+
+  /* A signal lamp */
+  .lamp { display: inline-block; flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--rule); }
+  .lamp[data-s="safe"] { background: #00a457; }
+  .lamp[data-s="caution"] { background: #ffa50a; }
+  .lamp[data-s="danger"] { background: #ec2a1e; }
+  .lamp[data-s="pending"] { background: transparent; box-shadow: inset 0 0 0 3px var(--muted); }
+
+  /* Signal-box lever: a checkbox drawn as a lever you pull */
+  .lever {
+    appearance: none; flex: none; position: relative; width: 56px; height: 32px; border-radius: 6px;
+    background: var(--rule); cursor: pointer; transition: background .2s;
+  }
+  .lever::before {
+    content: ""; position: absolute; inset: 4px auto 4px 4px; width: 20px; border-radius: 3px; background: var(--paper);
+    transition: transform .28s cubic-bezier(.3, 1.6, .5, 1);
+  }
+  .lever:checked { background: #00a457; }
+  .lever:checked::before { transform: translateX(28px); }
+  .lever:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Split-flap cell */
+  .flap {
+    position: relative; display: inline-grid; place-items: center; flex: none;
+    width: var(--fw); height: calc(var(--fw) * 1.55); border-radius: 3px;
+    background: linear-gradient(#2b2b28 50%, #1d1d1b 50%); color: #fff;
+    font-size: calc(var(--fw) * .82); line-height: 1; font-weight: 600;
+  }
+  .flap::after { content: ""; position: absolute; inset: calc(50% - .5px) 0 auto; height: 1px; background: #000; }
+  .flap.flip { animation: flip .09s linear infinite; }
+
+  .skeleton { background: var(--panel); border-radius: 6px; animation: pulse 1.4s ease-in-out infinite; }
+
+  /* Long-form legal pages */
+  .legal h2 { font-stretch: 112%; font-weight: 700; font-size: 22px; line-height: 1.25; margin: 44px 0 10px; }
+  .legal p { margin-top: 10px; }
+  .legal ul { margin-top: 12px; padding-left: 22px; list-style: square; }
+  .legal li { margin-top: 8px; }
+  .legal li::marker { color: var(--muted); }
 }
 
-/* Animated Orbs */
-.mesh-orb-1, .mesh-orb-2, .mesh-orb-3 {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(120px);
-  z-index: -1;
-  animation: float 20s infinite ease-in-out alternate;
-}
-.mesh-orb-1 {
-  width: 600px;
-  height: 600px;
-  background: rgba(56, 189, 248, 0.35); /* Cyan/Blue */
-  top: 10%;
-  left: 5%;
-}
-.mesh-orb-2 {
-  width: 800px;
-  height: 800px;
-  background: rgba(232, 121, 249, 0.25); /* Pink/Purple */
-  top: 20%;
-  right: 5%;
-  animation-delay: -5s;
-}
-.mesh-orb-3 {
-  width: 500px;
-  height: 500px;
-  background: rgba(99, 102, 241, 0.3); /* Indigo */
-  bottom: 10%;
-  left: 30%;
-  animation-delay: -10s;
+@keyframes flip { from { transform: scaleY(1); } 50% { transform: scaleY(.82); } to { transform: scaleY(1); } }
+@keyframes pulse { 50% { opacity: .5; } }
+@keyframes pull-in { from { transform: translateX(-28px); opacity: 0; } }
+@keyframes drop-in { from { transform: translateY(-10px); opacity: 0; } }
+
+.pull-in { animation: pull-in .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.drop-in { animation: drop-in .25s ease-out backwards; }
+
+html.theme-transition, html.theme-transition * {
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease !important;
 }
 
-@keyframes float {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(50px, 50px) scale(1.1); }
+/* Clerk's card draws its own light UI, so keep native controls light inside it. */
+.dark .clerk-light, .dark [class*="cl-"] { color-scheme: light; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-@keyframes float-up-down {
-  0% { transform: translateY(0); }
-  50% { transform: translateY(-20px); }
-  100% { transform: translateY(0); }
-}
-.animate-float-slow {
-  animation: float-up-down 8s ease-in-out infinite;
-}
-.animate-float-delayed {
-  animation: float-up-down 8s ease-in-out infinite 4s;
-}
-
-.bg-hero-grid {
-  background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-}
-
-@keyframes scroll-up {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-50%); }
-}
-
-@keyframes scroll-down {
-  0% { transform: translateY(-50%); }
-  100% { transform: translateY(0); }
-}
-
-.animate-scroll-up {
-  animation: scroll-up 40s linear infinite;
-}
-
-.animate-scroll-down {
-  animation: scroll-down 40s linear infinite;
-}
-
-@keyframes blob {
-  0% { transform: translate(0px, 0px) scale(1); }
-  33% { transform: translate(30px, -50px) scale(1.1); }
-  66% { transform: translate(-20px, 20px) scale(0.9); }
-  100% { transform: translate(0px, 0px) scale(1); }
-}
-
-.animate-blob {
-  animation: blob 7s infinite;
-}
-
-.animation-delay-2000 {
-  animation-delay: 2s;
-}
-
-.animation-delay-4000 {
-  animation-delay: 4s;
-}
-
-/* ── Glass Card ── */
-.glass-card {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 16px;
-  box-shadow: 
-    0 4px 24px -8px rgba(0, 0, 0, 0.05),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.glass-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 
-    0 12px 32px -8px rgba(0, 0, 0, 0.08),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.85);
-}
-
-/* ── Status Badges ── */
-.badge-safe {
-  background: var(--status-safe-bg);
-  color: var(--status-safe);
-  border: 1px solid var(--status-safe-border);
-}
-.badge-danger {
-  background: var(--status-danger-bg);
-  color: var(--status-danger);
-  border: 1px solid var(--status-danger-border);
-}
-.badge-caution {
-  background: var(--status-caution-bg);
-  color: var(--status-caution);
-  border: 1px solid var(--status-caution-border);
-}
-
-/* ── Utilities ── */
-.btn-primary {
-  background: var(--accent-primary);
-  color: white;
-  font-weight: 500;
-  padding: 10px 20px;
-  border-radius: 9999px; /* Pill shape for elegance */
-  font-size: 14px;
-  transition: all 0.2s ease;
-  border: none;
-  cursor: pointer;
-  box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.2);
-}
-.btn-primary:hover {
-  background: var(--accent-hover);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
-  transform: translateY(-1px);
-}
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+.auth-train { animation: pass-through 9s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes pass-through { from { transform: translateX(-60px); } 38%, 50% { transform: translateX(420px); } 100% { transform: translateX(960px); } }
+@media (prefers-reduced-motion: reduce) { .auth-train { transform: translateX(420px); } }

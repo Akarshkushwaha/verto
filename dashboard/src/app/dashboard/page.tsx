@@ -1,296 +1,178 @@
 "use client";
 
-import { useEffect, useState } from 'react';
-import { ShieldCheck, AlertTriangle, XCircle, Activity, ChevronRight, GitPullRequest, TrendingUp, Clock, CheckCircle2, ExternalLink, BarChart3, Zap } from 'lucide-react';
-import Link from 'next/link';
-import { useUser, useAuth } from '@clerk/nextjs';
-import { API_URL } from '@/lib/api';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useApi } from "@/lib/useApi";
+import { ENGINES, signalLabel, signalOf, type DeployCheck } from "@/lib/checks";
+
+function headline(checks: DeployCheck[]): string {
+  if (checks.length === 0) return "The line is quiet";
+  const signal = signalOf(checks[0]);
+  if (signal === "danger") return `#${checks[0].pr_number} is held at the signal`;
+  if (signal === "pending") return `Checking #${checks[0].pr_number}`;
+  let clear = 0;
+  while (clear < checks.length && ["safe", "caution"].includes(signalOf(checks[clear]))) clear++;
+  return clear > 1 ? `The last ${clear} got through` : `#${checks[0].pr_number} got through`;
+}
 
 export default function Dashboard() {
-  const { user } = useUser();
-  const { getToken } = useAuth();
+  const api = useApi();
   const [stats, setStats] = useState({ total_checks: 0, safe_count: 0, danger_count: 0 });
-  const [recentChecks, setRecentChecks] = useState<any[]>([]);
-  const [checkBreakdown, setCheckBreakdown] = useState<any[]>([
-    { label: 'Config Archaeology Boundary', color: 'bg-rose-500', pct: 0 },
-    { label: 'Env Validation', color: 'bg-emerald-500', pct: 0 },
-    { label: 'DB Migration', color: 'bg-blue-500', pct: 0 },
-    { label: 'N+1 Queries', color: 'bg-amber-500', pct: 0 },
-  ]);
-  const [loading, setLoading] = useState(true);
-
-  const safeRate = stats.total_checks > 0 ? Math.round((stats.safe_count / stats.total_checks) * 100) : 0;
+  const [checks, setChecks] = useState<DeployCheck[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
-    async function fetchData() {
+    (async () => {
       try {
-        const token = await getToken();
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-        const [statsRes, checksRes] = await Promise.all([
-          fetch(`${API_URL}/api/stats`, { headers }),
-          fetch(`${API_URL}/api/checks`, { headers })
-        ]);
-        if (statsRes.ok) setStats(await statsRes.json());
-        if (checksRes.ok) {
-          const allChecks = await checksRes.json();
-          setRecentChecks(allChecks.slice(0, 6));
-
-          let archTotal = 0, archSafe = 0;
-          let envTotal = 0, envSafe = 0;
-          let dbTotal = 0, dbSafe = 0;
-          let perfTotal = 0, perfSafe = 0;
-
-          allChecks.forEach((c: any) => {
-            (c.results || []).forEach((r: any) => {
-              if (r.check_name.includes('Archaeology') || r.check_name.includes('Config')) {
-                archTotal++;
-                if (r.status === 'safe') archSafe++;
-              } else if (r.check_name.includes('Env')) {
-                envTotal++;
-                if (r.status === 'safe') envSafe++;
-              } else if (r.check_name.includes('Database')) {
-                dbTotal++;
-                if (r.status === 'safe') dbSafe++;
-              } else if (r.check_name.includes('Traffic') || r.check_name.includes('Performance')) {
-                perfTotal++;
-                if (r.status === 'safe') perfSafe++;
-              }
-            });
-          });
-
-          setCheckBreakdown([
-            { label: 'Config Archaeology Boundary', color: 'bg-rose-500', pct: archTotal > 0 ? Math.round((archSafe / archTotal) * 100) : 100 },
-            { label: 'Env Validation Pass Rate', color: 'bg-emerald-500', pct: envTotal > 0 ? Math.round((envSafe / envTotal) * 100) : 100 },
-            { label: 'DB Migration Pass Rate', color: 'bg-blue-500', pct: dbTotal > 0 ? Math.round((dbSafe / dbTotal) * 100) : 100 },
-            { label: 'Performance Checks Pass Rate', color: 'bg-amber-500', pct: perfTotal > 0 ? Math.round((perfSafe / perfTotal) * 100) : 100 },
-          ]);
-        }
-      } catch (err) {
-        console.error("Failed to fetch dashboard data:", err);
-      } finally {
-        setLoading(false);
+        const [statsRes, checksRes] = await Promise.all([api("/api/stats"), api("/api/checks")]);
+        if (!statsRes.ok || !checksRes.ok) throw new Error("API error");
+        setStats(await statsRes.json());
+        setChecks(await checksRes.json());
+        setState("ready");
+      } catch {
+        setState("error");
       }
-    }
-    fetchData();
-  }, []);
+    })();
+  }, [api]);
+
+  if (state === "error") {
+    return (
+      <div className="py-10">
+        <h1 className="display text-[clamp(34px,4.6vw,56px)]">The board can&apos;t reach Verto</h1>
+        <p className="mt-4 max-w-[52ch] text-[17px] text-muted">The Verto API didn&apos;t answer. Your checks still run on GitHub. Try again in a moment.</p>
+        <button onClick={() => window.location.reload()} className="btn mt-6">Try again</button>
+      </div>
+    );
+  }
+
+  if (state === "loading") {
+    return (
+      <div aria-busy="true" aria-label="Loading">
+        <div className="skeleton h-14 max-w-xl" />
+        <div className="skeleton mt-10 h-28" />
+        <div className="skeleton mt-10 h-72" />
+      </div>
+    );
+  }
+
+  if (checks.length === 0) return <EmptyLine />;
+
+  const decided = stats.safe_count + stats.danger_count;
+  const strip = checks.slice(0, 24).reverse();
+  const engines = ENGINES.map((e) => {
+    const results = checks.flatMap((c) => c.results ?? []).filter((r) => r.check_name === e.name);
+    const count = (s: string) => results.filter((r) => r.status === s).length;
+    return { name: e.name, runs: results.length, danger: count("danger"), caution: count("caution") };
+  }).sort((a, b) => b.danger - a.danger || b.caution - a.caution);
+  const most = Math.max(1, ...engines.map((e) => e.danger + e.caution));
 
   return (
-    <div className="space-y-8 relative">
-      {/* ── Background Mesh (Optional since Layout might have it, but added to ensure consistency) ── */}
-      <div className="mesh-bg">
-        <div className="mesh-orb-1"></div>
-        <div className="mesh-orb-2"></div>
-        <div className="mesh-orb-3"></div>
-      </div>
+    <>
+      <h1 className="display pull-in text-[clamp(34px,4.6vw,60px)]">{headline(checks)}</h1>
 
-      {/* ── Page Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
-            {user?.firstName ? `Welcome back, ${user.firstName} 👋` : 'Dashboard'}
-          </h1>
-          <p className="text-base text-gray-600 mt-2 font-medium">Here&apos;s what&apos;s happening across your repositories.</p>
-        </div>
-        <Link href="/dashboard/history" className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-gray-700 bg-white/60 backdrop-blur-md border border-white rounded-full hover:bg-white/90 hover:shadow-sm transition-all shadow-sm">
-          <Clock className="w-4 h-4" /> View Full History
-        </Link>
-      </div>
-
-      {/* ── Stat Cards (Bento Grid) ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Total Checks */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Total Checks</span>
-            <div className="w-10 h-10 bg-blue-100/50 rounded-xl flex items-center justify-center border border-blue-200/50">
-              <Activity className="w-5 h-5 text-blue-600" />
-            </div>
-          </div>
-          <p className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            {loading ? <span className="animate-pulse bg-gray-200/50 rounded-lg h-10 w-16 inline-block" /> : stats.total_checks}
-          </p>
-          <p className="text-xs text-gray-400 mt-2 font-medium">All time</p>
-        </div>
-
-        {/* Safe Deploys */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Safe Deploys</span>
-            <div className="w-10 h-10 bg-emerald-100/50 rounded-xl flex items-center justify-center border border-emerald-200/50">
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-          </div>
-          <p className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            {loading ? <span className="animate-pulse bg-gray-200/50 rounded-lg h-10 w-16 inline-block" /> : stats.safe_count}
-          </p>
-          <p className="text-xs text-emerald-600 mt-2 font-bold">✓ Passed all checks</p>
-        </div>
-
-        {/* Blocked */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Blocked</span>
-            <div className="w-10 h-10 bg-red-100/50 rounded-xl flex items-center justify-center border border-red-200/50">
-              <AlertTriangle className="w-5 h-5 text-red-500" />
-            </div>
-          </div>
-          <p className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            {loading ? <span className="animate-pulse bg-gray-200/50 rounded-lg h-10 w-16 inline-block" /> : stats.danger_count}
-          </p>
-          <p className="text-xs text-red-500 mt-2 font-bold">Issues detected</p>
-        </div>
-
-        {/* Safe Rate */}
-        <div className="glass-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Safe Rate</span>
-            <div className="w-10 h-10 bg-violet-100/50 rounded-xl flex items-center justify-center border border-violet-200/50">
-              <TrendingUp className="w-5 h-5 text-violet-600" />
-            </div>
-          </div>
-          <p className="text-4xl font-extrabold text-gray-900 tracking-tight">
-            {loading ? <span className="animate-pulse bg-gray-200/50 rounded-lg h-10 w-16 inline-block" /> : `${safeRate}%`}
-          </p>
-          <div className="mt-3 h-2 bg-gray-200/50 rounded-full overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full transition-all duration-1000 ease-out" style={{ width: `${safeRate}%` }} />
-          </div>
-        </div>
-      </div>
-
-      {/* ── Main Content Row ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-        {/* Recent Checks — takes 2 columns */}
-        <div className="lg:col-span-2 glass-card overflow-hidden">
-          <div className="flex items-center justify-between px-8 py-5 border-b border-white/50 bg-white/30">
-            <h2 className="text-base font-bold text-gray-900">Recent Checks</h2>
-            <Link href="/dashboard/history" className="text-sm text-blue-600 hover:text-blue-700 font-bold transition-colors">
-              View all →
+      {/* The recent line: oldest on the left, newest at the front of the train */}
+      <section className="mt-10" aria-label={`Last ${strip.length} pull request checks`}>
+        <div className="relative flex h-14 items-center justify-between gap-1">
+          <span className="absolute inset-x-0 h-2.5 bg-ink" aria-hidden="true" />
+          {strip.map((c, i) => (
+            <Link
+              key={c.id}
+              href={`/dashboard/history?open=${c.id}`}
+              title={`#${c.pr_number} in ${c.repo_name}: ${signalLabel(c)}`}
+              aria-label={`#${c.pr_number} in ${c.repo_name}: ${signalLabel(c)}`}
+              className={`pull-in group relative h-11 ${i < strip.length - 10 ? "hidden sm:flex" : "flex"} min-w-0 flex-1 items-center justify-center`}
+              style={{ animationDelay: `${i * 28}ms`, maxWidth: 44 }}
+            >
+              <span className="grid aspect-square w-full max-w-7 place-items-center rounded-full border-[3px] border-ink bg-paper transition-transform group-hover:scale-125 sm:border-[5px]">
+                <span className="lamp !h-[70%] !w-[70%]" data-s={signalOf(c)} />
+              </span>
             </Link>
-          </div>
-
-          {loading ? (
-            <div className="p-8 space-y-4">
-              {[1, 2, 3, 4].map(i => (
-                <div key={i} className="h-16 bg-white/40 rounded-xl animate-pulse" />
-              ))}
-            </div>
-          ) : recentChecks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 px-8 text-center">
-              <div className="w-16 h-16 bg-white/50 border border-white rounded-2xl flex items-center justify-center mb-5 shadow-sm">
-                <GitPullRequest className="w-8 h-8 text-gray-400" />
-              </div>
-              <p className="font-bold text-gray-900 text-lg mb-2">No checks yet</p>
-              <p className="text-base text-gray-600 max-w-sm font-medium">
-                Install the Verto GitHub App on your repo and open a pull request to see checks here.
-              </p>
-              <Link href="/dashboard/settings" className="mt-6 inline-flex items-center gap-2 px-6 py-2 bg-blue-50 text-blue-700 font-bold rounded-full hover:bg-blue-100 transition-colors">
-                Go to Settings <ExternalLink className="w-4 h-4" />
-              </Link>
-            </div>
-          ) : (
-            <div className="divide-y divide-white/40">
-              {recentChecks.map((check) => (
-                <Link
-                  href="/dashboard/history"
-                  key={check.id}
-                  className="flex items-center justify-between px-8 py-5 hover:bg-white/60 transition-colors group"
-                >
-                  <div className="flex items-center gap-5 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${
-                      check.status === 'success'
-                        ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
-                        : check.status === 'failed'
-                        ? 'bg-red-50 text-red-500 border-red-100'
-                        : 'bg-gray-50 text-gray-500 border-gray-100'
-                    }`}>
-                      {check.status === 'success' ? <CheckCircle2 className="w-5 h-5" /> :
-                       check.status === 'failed' ? <XCircle className="w-5 h-5" /> :
-                       <Activity className="w-5 h-5" />}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-3">
-                        <span className="text-base font-bold text-gray-900 truncate">{check.repo_name}</span>
-                        <span className="text-xs text-gray-500 font-mono font-medium flex-shrink-0 bg-white/50 px-2 py-0.5 rounded-md border border-gray-100/50">#{check.pr_number}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="font-mono text-sm font-medium text-gray-500">{check.commit_sha?.substring(0, 7)}</span>
-                        <span className="text-gray-300">·</span>
-                        <span className="text-sm font-medium text-gray-500">{new Date(check.created_at).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 flex-shrink-0">
-                    <div className="flex gap-1.5">
-                      {(check.results || []).slice(0, 5).map((r: any, idx: number) => (
-                        <div key={idx} title={r.check_name} className={`w-2.5 h-2.5 rounded-full shadow-sm border border-white/50 ${
-                          r.status === 'safe' ? 'bg-emerald-400' :
-                          r.status === 'danger' ? 'bg-red-400' : 'bg-amber-400'
-                        }`} />
-                      ))}
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-gray-300 group-hover:text-gray-600 transition-colors" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+          ))}
         </div>
+        <div className="mt-1 flex justify-between text-[15px] text-muted"><span>Older</span><span>Latest</span></div>
+      </section>
 
-        {/* Right Sidebar */}
-        <div className="space-y-6">
-          {/* Check breakdown */}
-          <div className="glass-card p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-white/60 p-2 rounded-lg shadow-sm border border-white">
-                <BarChart3 className="w-5 h-5 text-gray-600" />
-              </div>
-              <h3 className="text-base font-bold text-gray-900">Check Breakdown</h3>
-            </div>
-            <div className="space-y-5">
-              {checkBreakdown.map((item, index) => (
-                <div key={index}>
-                  <div className="flex justify-between mb-2">
-                    <span className="text-sm text-gray-700 font-medium">{item.label}</span>
-                    <span className="text-sm font-bold text-gray-900">{item.pct}%</span>
-                  </div>
-                  <div className="h-2.5 bg-gray-200/50 rounded-full overflow-hidden shadow-inner">
-                    <div className={`h-full ${item.color} rounded-full transition-all duration-1000 ease-out`} style={{ width: `${item.pct}%` }} />
-                  </div>
+      <dl className="mt-10 grid grid-cols-2 border-y-2 border-ink sm:grid-cols-4">
+        {[
+          ["Checks run", stats.total_checks.toLocaleString()],
+          ["Got through", stats.safe_count.toLocaleString()],
+          ["Held", stats.danger_count.toLocaleString()],
+          ["Clear rate", decided ? `${Math.round((stats.safe_count / decided) * 100)}%` : "None yet"],
+        ].map(([label, value], i) => (
+          <div key={label} className={`flex flex-col-reverse justify-end py-5 ${i % 2 ? "border-l border-rule pl-5" : ""} ${i > 1 ? "border-t border-rule sm:border-t-0" : ""} ${i === 2 ? "sm:border-l sm:pl-5" : ""}`}>
+            <dt className="mt-1.5 text-[15px] text-muted">{label}</dt>
+            <dd className="display tnum text-[clamp(34px,4vw,52px)]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-12 grid gap-12 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <section>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="wide text-[24px]">Latest arrivals</h2>
+            <Link href="/dashboard/history" className="link">Full history</Link>
+          </div>
+          <ul className="mt-3 border-t-2 border-ink">
+            {checks.slice(0, 7).map((c) => (
+              <li key={c.id}>
+                <Link href={`/dashboard/history?open=${c.id}`} className="grid min-h-16 grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-rule py-2.5 hover:bg-panel">
+                  <span className="lamp" data-s={signalOf(c)} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{c.repo_name} <span className="font-medium text-muted">#{c.pr_number}</span></span>
+                    <span className="block truncate text-[15px] text-muted">
+                      {signalLabel(c)}, {new Date(c.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                    </span>
+                  </span>
+                  <span className="tnum pr-1 text-[26px] font-extrabold tracking-tight">{c.confidence_score ?? ""}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section>
+          <h2 className="wide text-[24px]">What raised a signal</h2>
+          <ul className="mt-3 border-t-2 border-ink pt-3">
+            {engines.map((e) => (
+              <li key={e.name} className="py-2.5">
+                <div className="flex justify-between gap-4 text-[15px]">
+                  <span className="font-semibold">{e.name}</span>
+                  <span className="flex-none text-muted">{e.runs === 0 ? "No runs yet" : e.danger + e.caution === 0 ? "All clear" : [e.danger && `${e.danger} held`, e.caution && `${e.caution} caution`].filter(Boolean).join(", ")}</span>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Quick links */}
-          <div className="glass-card p-6">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="bg-white/60 p-2 rounded-lg shadow-sm border border-white">
-                <Zap className="w-5 h-5 text-gray-600" />
-              </div>
-              <h3 className="text-base font-bold text-gray-900">Quick Actions</h3>
-            </div>
-            <div className="space-y-2">
-              {[
-                { label: 'Configure checks', href: '/dashboard/settings', icon: '⚙️' },
-                { label: 'View full history', href: '/dashboard/history', icon: '📋' },
-                { label: 'Go to homepage', href: '/', icon: '🏠' },
-              ].map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="flex items-center gap-4 px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 hover:bg-white/60 hover:shadow-sm transition-all"
-                >
-                  <span className="text-lg">{item.icon}</span>
-                  {item.label}
-                  <ChevronRight className="w-4 h-4 ml-auto text-gray-400" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+                <div className="mt-1.5 flex h-2.5 bg-panel" aria-hidden="true">
+                  <span className="bg-[#ec2a1e]" style={{ width: `${(e.danger / most) * 100}%` }} />
+                  <span className="bg-[#ffa50a]" style={{ width: `${(e.caution / most) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[15px] text-muted">From the latest {checks.length} checks</p>
+        </section>
       </div>
+    </>
+  );
+}
+
+function EmptyLine() {
+  return (
+    <div className="py-4">
+      <h1 className="display text-[clamp(34px,4.6vw,60px)]">The line is quiet</h1>
+      <p className="mt-4 max-w-[50ch] text-[18px] text-muted">
+        Install the GitHub App on a repository and open a pull request. It will pull in here a few seconds later.
+      </p>
+      <div className="mt-7 flex flex-wrap gap-3">
+        <Link href="/setup" className="btn">Connect a repository</Link>
+        <Link href="/dashboard/settings" className="btn btn-line">Choose checks</Link>
+      </div>
+      <svg viewBox="0 0 1000 230" className="mt-12 w-full" aria-hidden="true">
+        <path d="M0 60H240L370 190" fill="none" stroke="var(--rule)" strokeWidth="14" strokeLinejoin="round" />
+        <path d="M0 190H1000" stroke="var(--ink)" strokeWidth="14" />
+        <circle cx="880" cy="190" r="18" fill="var(--paper)" stroke="var(--ink)" strokeWidth="8" />
+        <text x="880" y="150" textAnchor="middle" fontSize="24" fontWeight="800" fill="var(--ink)">Production</text>
+        <path d="M600 183V150" stroke="var(--ink)" strokeWidth="8" />
+        <rect x="576" y="34" width="48" height="122" rx="24" fill="#131311" stroke="var(--rule)" strokeWidth="2" />
+        <circle cx="600" cy="60" r="13" fill="#3a3935" /><circle cx="600" cy="95" r="13" fill="#3a3935" /><circle cx="600" cy="130" r="13" fill="#3a3935" />
+      </svg>
     </div>
   );
 }
