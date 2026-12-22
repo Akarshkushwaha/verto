@@ -1,7 +1,7 @@
 """LLM calls for the pull request summary and the auto-fix suggestions.
 
 By default Verto uses its own shared Groq key. A user can save a key for any provider in
-PROVIDERS instead; they all speak the OpenAI chat completions API, so one client covers them.
+PROVIDERS instead. All but Anthropic speak the OpenAI chat completions API, so two clients cover them.
 
 The LLM is used only where language is the point: writing the human summary and
 proposing a code fix. The pass/fail verdict and confidence score are computed
@@ -12,7 +12,9 @@ import logging
 import os
 from typing import Any, Dict, List
 
+import anthropic
 import openai
+from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
 
 logger = logging.getLogger("verto.llm")
@@ -31,6 +33,8 @@ PROVIDERS: Dict[str, Dict[str, str]] = {
             "default_model": "grok-4.7", "keys_url": "https://console.x.ai"},
     "openrouter": {"name": "OpenRouter", "base_url": "https://openrouter.ai/api/v1",
                    "default_model": "openai/gpt-6.1-terra", "keys_url": "https://openrouter.ai/keys"},
+    "anthropic": {"name": "Anthropic Claude", "base_url": "https://api.anthropic.com",
+                  "default_model": "claude-opus-5-6", "keys_url": "https://platform.claude.com/settings/keys"},
 }
 
 
@@ -58,7 +62,11 @@ class LLMService:
     def shared(cls) -> "LLMService":
         return cls(os.environ.get("GROQ_API_KEY"), "groq", os.environ.get("GROQ_MODEL"))
 
-    async def _ask(self, system: str, prompt: str, timeout: float = 30, max_retries: int = 2) -> dict:
+    async def _ask(self, system: str, prompt: str, timeout: float = 30, max_retries: int = 2,
+                   fields: tuple[str, ...] = ("summary",)) -> dict:
+        """Ask for a JSON object. `fields` are its keys, all strings."""
+        if self.provider is PROVIDERS["anthropic"]:
+            return await self._ask_anthropic(system, prompt, timeout * 2, max_retries, fields)
         # OpenAI's reasoning models reject `temperature`; OpenRouter drops it where unsupported.
         extra = {} if self.provider is PROVIDERS["openai"] else {"temperature": 0.1}
         async with AsyncOpenAI(api_key=self.api_key, base_url=self.provider["base_url"],
@@ -67,6 +75,20 @@ class LLMService:
                 model=self.model, response_format={"type": "json_object"}, **extra,
                 messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}])
         return _parse_json(resp.choices[0].message.content)
+
+    async def _ask_anthropic(self, system: str, prompt: str, timeout: float, max_retries: int,
+                             fields: tuple[str, ...]) -> dict:
+        schema = {"type": "object", "properties": {f: {"type": "string"} for f in fields},
+                  "required": list(fields), "additionalProperties": False}
+        async with AsyncAnthropic(api_key=self.api_key, base_url=self.provider["base_url"],
+                                  timeout=timeout, max_retries=max_retries) as client:
+            resp = await client.messages.create(
+                model=self.model, max_tokens=16000, system=system,  # max_tokens also covers the model's thinking
+                messages=[{"role": "user", "content": prompt}],
+                output_config={"format": {"type": "json_schema", "schema": schema}})
+        if resp.stop_reason != "end_turn":  # refused, cut off or didn't match the schema
+            raise ValueError(f"No usable answer: {resp.stop_reason}")
+        return _parse_json(next((b.text for b in reversed(resp.content) if b.type == "text"), None))
 
     def _log_failure(self, what: str, exc: Exception) -> None:
         # Provider error messages can quote part of the key, so log only the type and status.
@@ -77,16 +99,19 @@ class LLMService:
         """One tiny real request, so a wrong key or model is caught when it is saved."""
         name = self.provider["name"]
         try:
-            await self._ask("You output only valid JSON.", 'Reply with this JSON: {"ok": true}', 20, 0)
-        except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
+            await self._ask("You output only valid JSON.", 'Reply with this JSON: {"ok": "yes"}', 20, 0, ("ok",))
+        except (openai.AuthenticationError, openai.PermissionDeniedError,
+                anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
             raise LLMKeyError(f"{name} didn't accept this key. Check that you copied all of it.") from exc
-        except openai.NotFoundError as exc:
+        except (openai.NotFoundError, anthropic.NotFoundError) as exc:
             raise LLMKeyError(f"{name} has no model called {self.model} for this key.") from exc
-        except openai.RateLimitError as exc:
+        except (openai.RateLimitError, anthropic.RateLimitError) as exc:
             raise LLMKeyError(f"This {name} key has no quota left right now. Check its limits or billing.") from exc
-        except openai.BadRequestError as exc:  # Gemini and xAI answer 400 for a bad key
-            raise LLMKeyError(f"{name} rejected the request. Check the key and the model name.") from exc
-        except openai.APIError as exc:
+        except (openai.BadRequestError, anthropic.BadRequestError) as exc:  # Gemini and xAI answer 400 for a bad key
+            raise LLMKeyError(f"{name} rejected the request. Check the key, the model name and that the account has credit.") from exc
+        except (openai.APIError, anthropic.APIError) as exc:
+            if getattr(exc, "status_code", None) == 402:
+                raise LLMKeyError(f"This {name} account has no credit left. Check its billing.") from exc
             self._log_failure("key check", exc)
             raise LLMKeyError(f"{name} didn't answer properly. Try again in a minute.") from exc
         except (ValueError, IndexError, TypeError) as exc:
@@ -121,7 +146,8 @@ class LLMService:
             'Reply as JSON: {"code": "<replacement lines>", "explanation": "<one sentence>"}'
         )
         try:
-            data = await self._ask("You are a senior engineer. Output only valid JSON.", prompt)
+            data = await self._ask("You are a senior engineer. Output only valid JSON.", prompt,
+                                   fields=("code", "explanation"))
             code = (data.get("code") or "").rstrip()
             if not code or code.strip() == snippet.strip():
                 return None

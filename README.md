@@ -47,7 +47,7 @@ The verdict is deterministic:
 - Otherwise any caution result means CAUTION.
 - Otherwise SAFE.
 
-The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`; users can save their own Groq, Gemini, OpenAI, xAI or OpenRouter key in Settings) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
+The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`; users can save their own Groq, Gemini, OpenAI, xAI, Anthropic or OpenRouter key in Settings) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
 
 ---
 
@@ -115,7 +115,7 @@ sequenceDiagram
 - `backend/main.py`: the HTTP API (webhook, dashboard endpoints). Auth uses Clerk JWTs (RS256, with the signing keys cached from JWKS). Rate limiting uses slowapi.
 - `backend/pipeline.py`: the PR analysis pipeline, run as a background task after the webhook returns.
 - `backend/checks/`: one class per engine, all behind a `BaseCheck` interface. `CheckRunner` runs the engines concurrently with `asyncio.gather`, gives each a timeout, and turns a crash into a caution result.
-- `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), the LLM client (one OpenAI-compatible client for every provider), Slack and Discord.
+- `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), the LLM client (one OpenAI-compatible client for five providers, plus Anthropic's own), Slack and Discord.
 - `dashboard/`: a Next.js App Router app with Clerk. It shows history, settings, custom rules, incident memory and per-check toggles.
 
 ### Tech stack
@@ -168,7 +168,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env              # fill in the values
 alembic upgrade head
 uvicorn main:app --reload --proxy-headers
-pytest                            # 104 tests: engines, scoring, pipeline, login and data isolation
+pytest                            # 115 tests: engines, scoring, pipeline, login and data isolation
 ```
 
 To receive webhooks locally, expose port 8000 (e.g. `ngrok http 8000`) and set the GitHub App webhook URL to `https://<tunnel>/webhooks/github`.

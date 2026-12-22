@@ -1,6 +1,9 @@
 import asyncio
+import json
 
+import anthropic
 import httpx
+import httpx2
 import openai
 import pytest
 
@@ -8,6 +11,7 @@ import main
 import pipeline
 from db import SessionLocal
 from models import UserInstallation
+from services import llm_service
 from services.llm_service import LLMKeyError, LLMService, _parse_json
 from tests.test_api import client, link  # noqa: F401
 
@@ -98,6 +102,54 @@ def test_provider_errors_become_safe_messages(monkeypatch, caplog, cls, code, te
     with pytest.raises(LLMKeyError, match=text) as err:
         asyncio.run(llm.verify())
     assert asyncio.run(llm.summarize([], {}, {})) is None
+    assert KEY not in str(err.value) and KEY not in caplog.text
+
+
+def anthropic_replies(monkeypatch, status, body):
+    """Run the real Anthropic client against a fake server and record what was sent."""
+    sent = []
+
+    def handler(request):
+        sent.append(request)
+        return httpx2.Response(status, json=body)
+
+    real = anthropic.AsyncAnthropic
+    monkeypatch.setattr(llm_service, "AsyncAnthropic", lambda **k: real(
+        **k, http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx2.MockTransport(handler))))
+    return sent
+
+
+def answer(text, stop="end_turn"):
+    return {"id": "m", "type": "message", "role": "assistant", "model": "x", "stop_reason": stop, "stop_sequence": None,
+            "usage": {"input_tokens": 1, "output_tokens": 1},
+            "content": [{"type": "thinking", "thinking": "", "signature": "s"}, {"type": "text", "text": text}]}
+
+
+def test_anthropic_summary_and_fix(monkeypatch):
+    llm = LLMService(KEY, "anthropic", own_key=True)
+    sent = anthropic_replies(monkeypatch, 200, answer('{"summary": "All good."}'))
+    assert asyncio.run(llm.summarize([], {}, {})) == "All good."
+    body = json.loads(sent[0].content)
+    assert str(sent[0].url) == "https://api.anthropic.com/v1/messages" and sent[0].headers["authorization"] == f"Bearer {KEY}"
+    assert body["model"] == "claude-opus-5-6" and "temperature" not in body
+    assert body["output_config"]["format"]["schema"]["required"] == ["summary"]
+    sent = anthropic_replies(monkeypatch, 200, answer('{"code": "  y = 2", "explanation": "e"}'))
+    assert asyncio.run(llm.fix_snippet("  y = 1", "", "", "python")) == "  y = 2"
+    assert json.loads(sent[0].content)["output_config"]["format"]["schema"]["required"] == ["code", "explanation"]
+
+
+@pytest.mark.parametrize("stop", ["refusal", "max_tokens", "schema_enforcement_failed"])
+def test_anthropic_unfinished_answers_are_not_used(monkeypatch, stop):
+    anthropic_replies(monkeypatch, 200, answer('{"summary": "half"}', stop))
+    assert asyncio.run(LLMService(KEY, "anthropic", own_key=True).summarize([], {}, {})) is None
+
+
+@pytest.mark.parametrize("code,text", [(401, "didn't accept"), (403, "didn't accept"), (404, "no model"), (429, "quota"),
+                                       (400, "credit"), (402, "no credit left"), (529, "Try again")])
+def test_anthropic_errors_become_safe_messages(monkeypatch, caplog, code, text):
+    anthropic_replies(monkeypatch, code, {"type": "error", "error": {"type": "x", "message": f"bad {KEY}"}})
+    with pytest.raises(LLMKeyError, match=text) as err:
+        asyncio.run(LLMService(KEY, "anthropic", own_key=True).verify())
     assert KEY not in str(err.value) and KEY not in caplog.text
 
 

@@ -164,7 +164,7 @@ export default function LandingPage() {
                   <h3 className="display mt-7 text-[clamp(44px,5.4vw,72px)] !leading-[.9]">Bring your own AI key</h3>
                   <p className="mt-4 text-[18px] font-semibold">Pick the model that writes your summaries and fixes</p>
                   <ul className="mt-6 grid gap-2.5">
-                    {["Groq, Gemini, OpenAI, Grok or OpenRouter", "Works without one, on Verto's shared key", "Encrypted, and never shown again", "The verdict never depends on AI"].map((f) => (
+                    {["Groq, Gemini, OpenAI, Grok, Claude or OpenRouter", "Works without one, on Verto's shared key", "Encrypted, and never shown again", "The verdict never depends on AI"].map((f) => (
                       <li key={f} className="flex items-start gap-3"><Check className="mt-0.5 h-5 w-5 flex-none" strokeWidth={3} />{f}</li>
                     ))}
                   </ul>

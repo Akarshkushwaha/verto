@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
             </a>.
           </li>
           <li>
-            <strong>Your own AI provider (optional)</strong> — If you save an API key for Groq, Google Gemini, OpenAI, xAI or OpenRouter, the same data is sent to that provider instead, under your agreement with them.
+            <strong>Your own AI provider (optional)</strong> — If you save an API key for Groq, Google Gemini, OpenAI, xAI, Anthropic or OpenRouter, the same data is sent to that provider instead, under your agreement with them.
           </li>
           <li>
             <strong>Neon</strong> — Provides our serverless PostgreSQL database infrastructure. Analytical

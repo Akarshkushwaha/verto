@@ -6,6 +6,7 @@ uvicorn[standard]==0.48.0
 pydantic==2.13.4
 httpx==0.28.1
 openai==2.54.0
+anthropic==2.25.0
 SQLAlchemy==2.0.50
 python-dotenv==1.2.2
 alembic>=1.13,<2
