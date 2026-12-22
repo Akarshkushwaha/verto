@@ -114,7 +114,7 @@ function Details({ check }: { check: DeployCheck }) {
   return (
     <div className="drop-in pb-9 pt-3 md:pl-[34px]">
       {check.summary_text && <p className="max-w-[72ch] text-[18px] font-medium leading-relaxed">{check.summary_text}</p>}
-      {results.length === 0 && <p className="text-muted">No detailed results were stored for this check.</p>}
+      {results.length === 0 && <p className="text-muted">{check.status === "error" ? "This check didn't finish. Close and reopen the pull request to run it again." : check.status === "pending" ? "Still checking. Reload in a moment." : "No detailed results were stored for this check."}</p>}
       <ol className="mt-6">
         {results.map((r, i) => (
           <li key={`${r.check_name}-${i}`} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 pb-6 last:pb-0">

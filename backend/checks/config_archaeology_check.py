@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Optional
 
 from db import SessionLocal
-from models import Incident
+from models import Incident, account_installations
 
 from .base import BaseCheck, CheckResult
 from .diff_utils import added_lines, removed_lines
@@ -140,7 +140,7 @@ def _load_incidents(installation_id: str, repo: str, keys: list[str]) -> dict[st
     db = SessionLocal()
     try:
         rows = db.query(Incident).filter(
-            Incident.installation_id == installation_id,
+            Incident.installation_id.in_(account_installations(db, installation_id)),
             Incident.config_key.in_(keys),
             (Incident.repo_name.is_(None)) | (Incident.repo_name == repo),
         ).order_by(Incident.created_at.desc()).all()

@@ -65,7 +65,8 @@ export function IncidentsPanel({ enabled }: { enabled: boolean }) {
   const remove = async (id: number) => {
     try {
       const res = await api(`/api/incidents/${id}`, { method: "DELETE" });
-      if (res.ok) setIncidents((prev) => prev.filter((i) => i.id !== id));
+      if (!res.ok) throw new Error();
+      setIncidents((prev) => prev.filter((i) => i.id !== id));
     } catch {
       setError("The incident wasn't deleted. Try again.");
     }

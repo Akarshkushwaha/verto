@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 from typing import Any, Dict, Iterable
@@ -22,6 +23,7 @@ ENV_REF_PATTERNS = [
 PLATFORM_VARS = {"NODE_ENV", "PORT", "CI", "HOME", "PATH", "PWD", "TZ", "NEXT_RUNTIME", "HOSTNAME"}
 PLATFORM_PREFIXES = ("VERCEL_", "RENDER_", "GITHUB_", "RAILWAY_")
 ENV_TEMPLATE_NAMES = (".env.example", ".env.sample", ".env.template")
+MAX_TEMPLATE_DIRS = 12  # bound GitHub API usage per PR
 ENV_KEY_RE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=", re.M)
 
 
@@ -38,9 +40,13 @@ def referenced_env_vars(files: Iterable[dict]) -> set[str]:
 
 
 def candidate_template_paths(filenames: Iterable[str]) -> list[str]:
-    """Repo root plus each top-level folder touched by the PR (monorepos keep one per app)."""
-    dirs = [""] + sorted({f.split("/")[0] + "/" for f in filenames if "/" in f})
-    return [d + name for d in dirs for name in ENV_TEMPLATE_NAMES]
+    """Repo root plus the folders above each touched file (monorepos keep one per app, e.g. apps/web/)."""
+    dirs = {""}
+    for f in filenames:
+        parts = f.split("/")[:-1]
+        dirs.update("/".join(parts[:n]) + "/" for n in range(1, min(len(parts), 3) + 1))
+    nearest_root = sorted(dirs, key=lambda d: (d.count("/"), d))[:MAX_TEMPLATE_DIRS]
+    return [d + name for d in nearest_root for name in ENV_TEMPLATE_NAMES]
 
 
 def parse_env_template(text: str) -> set[str]:
@@ -88,8 +94,9 @@ class EnvVarValidator(BaseCheck):
         repo = pr_data.get("repo")
         if known is None and repo is not None:
             templates = []
-            for path in candidate_template_paths(pr_data.get("filenames", [])):
-                text = await repo.get_file(path)
+            paths = candidate_template_paths(f["filename"] for f in pr_data.get("files", [])
+                                             if f["filename"].endswith(CODE_EXT))
+            for path, text in zip(paths, await asyncio.gather(*(repo.get_file(p) for p in paths))):
                 if text is not None:
                     templates.append(path)
                     known = (known or set()) | parse_env_template(text)

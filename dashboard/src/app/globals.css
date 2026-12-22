@@ -71,6 +71,19 @@
 }
 
 @layer components {
+  /* The landing hero: a yellow field by day, a black one with yellow track by night. */
+  .hero-field {
+    --field: #ffcb05; --track: #131311; --track-blue: #0b3df5; --post: #131311; --lens: #3a3935;
+    background: var(--field); color: #131311;
+  }
+  .dark .hero-field {
+    --field: #131311; --track: #ffcb05; --track-blue: #5a7dff; --post: #35342f; --lens: #191917;
+    color: #f5f4ee;
+  }
+  .dark .hero-field .display { color: #ffcb05; }
+  .dark .hero-field .btn-coal { background: #ffcb05; color: #131311; }
+  .dark .hero-field :focus-visible { outline-color: #ffcb05; }
+
   /* Wide, heavy lettering, like a nameplate on a locomotive. */
   .display {
     font-stretch: 118%;

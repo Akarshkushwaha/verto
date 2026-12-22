@@ -103,7 +103,8 @@ class LLMService:
             'Reply as JSON: {"summary": "..."}'
         )
         try:
-            return (await self._ask("You output only valid JSON.", prompt)).get("summary")
+            summary = (await self._ask("You output only valid JSON.", prompt)).get("summary")
+            return summary.strip() or None if isinstance(summary, str) else None
         except Exception as exc:  # noqa: BLE001 - summary is optional
             self._log_failure("summary", exc)
             return None

@@ -4,6 +4,7 @@
           -> persist -> commit status + PR comment -> LLM auto-fix suggestions -> Slack/Discord
 """
 import asyncio
+import datetime
 import logging
 import os
 from typing import Any
@@ -11,7 +12,7 @@ from typing import Any
 from checks import CheckRunner
 from crypto import decrypt_secret
 from db import SessionLocal
-from models import CheckResult, DeployCheck, UserInstallation
+from models import CheckResult, DeployCheck, UserInstallation, utcnow
 from scoring import fallback_summary, verdict
 from services import DiscordService, GitHubService, LLMService, SlackService
 from services.github_service import RepoContext
@@ -23,12 +24,14 @@ github_service = GitHubService()
 
 FIX_CONTEXT_LINES = 15
 MAX_AUTO_FIXES = 2
+STALE_AFTER = datetime.timedelta(minutes=15)  # a pending run this old was killed by a restart
 
 
 def _load_installation_settings(installation_id: str) -> dict:
     db = SessionLocal()
     try:
-        rows = db.query(UserInstallation).filter(UserInstallation.github_installation_id == installation_id).all()
+        rows = db.query(UserInstallation).filter(
+            UserInstallation.github_installation_id == installation_id).order_by(UserInstallation.id).all()
         inst = rows[0] if rows else None
         # Several teammates can link the same installation; use whichever of them saved an LLM key.
         llm = next((r for r in rows if r.llm_provider), None)
@@ -45,16 +48,25 @@ def _load_installation_settings(installation_id: str) -> dict:
         db.close()
 
 
+def is_stale(run: DeployCheck) -> bool:
+    return run.status == "pending" and run.created_at is not None and utcnow() - run.created_at > STALE_AFTER
+
+
 def _start_run(installation_id: str, repo: str, pr_number: int, sha: str) -> int | None:
     """Idempotency: GitHub redelivers webhooks and fires `reopened`/`synchronize` for the same
-    SHA. One run per (installation, repo, commit). Returns None if this commit is already handled."""
+    SHA. One run per (installation, repo, PR, commit). Returns None if it is already handled; a run
+    that failed with an error or was cut off by a restart is started again."""
     db = SessionLocal()
     try:
-        exists = db.query(DeployCheck.id).filter(DeployCheck.installation_id == installation_id,
-                                                 DeployCheck.repo_name == repo,
-                                                 DeployCheck.commit_sha == sha).first()
-        if exists:
-            return None
+        run = db.query(DeployCheck).filter(DeployCheck.installation_id == installation_id,
+                                           DeployCheck.repo_name == repo, DeployCheck.pr_number == pr_number,
+                                           DeployCheck.commit_sha == sha).first()
+        if run:
+            if run.status != "error" and not is_stale(run):
+                return None
+            run.status, run.created_at, run.results = "pending", utcnow(), []
+            db.commit()
+            return run.id
         run = DeployCheck(installation_id=installation_id, repo_name=repo, pr_number=pr_number,
                           commit_sha=sha, status="pending")
         db.add(run)
@@ -88,7 +100,7 @@ def _report_markdown(v: dict, summary: str, results: list) -> str:
              f"**Confidence score:** {v['confidence_score']}/100", "", "### Summary", summary, "",
              "### Check results", "| | Check | Finding |", "|---|---|---|"]
     for r in results:
-        lines.append(f"| {icon[r.status]} | {r.check_name} | {r.finding.replace('|', '/')} |")
+        lines.append(f"| {icon[r.status]} | {r.check_name} | {' '.join(r.finding.replace('|', '/').split())} |")
     dashboard = os.environ.get("DASHBOARD_URL", "https://verto-phi.vercel.app")
     lines += ["", f"[Full report]({dashboard}/dashboard/history)"]
     return "\n".join(lines)
@@ -118,6 +130,14 @@ async def _auto_fix(llm: LLMService, results: list, installation_id: int, repo: 
             logger.exception("Auto-fix failed for %s", path)
 
 
+async def _post(what: str, func, *args) -> None:
+    """One write to GitHub. If it fails, the results are already saved and the other writes still go out."""
+    try:
+        await asyncio.to_thread(func, *args)
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not post %s", what)
+
+
 async def process_pull_request(payload: dict[str, Any]) -> None:
     repo = payload["repository"]["full_name"]
     pr = payload["pull_request"]
@@ -131,6 +151,9 @@ async def process_pull_request(payload: dict[str, Any]) -> None:
         return
 
     logger.info("Analysing %s#%s @ %s", repo, pr_number, sha[:7])
+    # Only once we know this run will finish: a skipped redelivery must not leave the commit pending forever.
+    await _post("pending status", github_service.set_commit_status, installation_id, repo, sha, "pending",
+                "Verto is running pre-deployment checks...")
     try:
         details = await asyncio.to_thread(github_service.get_pr_details, installation_id, repo, pr_number)
         settings = await asyncio.to_thread(_load_installation_settings, inst_key)
@@ -164,9 +187,9 @@ async def process_pull_request(payload: dict[str, Any]) -> None:
         state = "failure" if v["status"] == "DANGER" else "success"
         description = (f"{v['dangers']} blocking issue(s) found" if v["status"] == "DANGER"
                        else f"Passed ({v['cautions']} warning(s)), score {v['confidence_score']}/100")
-        await asyncio.to_thread(github_service.set_commit_status, installation_id, repo, sha, state, description)
-        await asyncio.to_thread(github_service.upsert_pr_comment, installation_id, repo, pr_number,
-                                _report_markdown(v, summary, results))
+        await _post("commit status", github_service.set_commit_status, installation_id, repo, sha, state, description)
+        await _post("PR comment", github_service.upsert_pr_comment, installation_id, repo, pr_number,
+                    _report_markdown(v, summary, results))
 
         await _auto_fix(llm, results, installation_id, repo, pr_number, sha)
 
@@ -179,8 +202,5 @@ async def process_pull_request(payload: dict[str, Any]) -> None:
     except Exception:
         logger.exception("Pipeline failed for %s#%s", repo, pr_number)
         await asyncio.to_thread(_finish_run, run_id, "error", None, None, [])
-        try:
-            await asyncio.to_thread(github_service.set_commit_status, installation_id, repo, sha, "error",
-                                    "Verto hit an internal error while checking this commit.")
-        except Exception:  # noqa: BLE001
-            logger.exception("Could not set error status")
+        await _post("error status", github_service.set_commit_status, installation_id, repo, sha, "error",
+                    "Verto hit an internal error. Close and reopen the pull request to retry.")

@@ -9,6 +9,7 @@ function headline(checks: DeployCheck[]): string {
   if (checks.length === 0) return "The line is quiet";
   const signal = signalOf(checks[0]);
   if (signal === "danger") return `#${checks[0].pr_number} is held at the signal`;
+  if (checks[0].status === "error") return `The check on #${checks[0].pr_number} didn't finish`;
   if (signal === "pending") return `Checking #${checks[0].pr_number}`;
   let clear = 0;
   while (clear < checks.length && ["safe", "caution"].includes(signalOf(checks[clear]))) clear++;

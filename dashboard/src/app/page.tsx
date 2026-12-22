@@ -21,7 +21,7 @@ const COMMENT_ROWS = [
 export default function LandingPage() {
   return (
     <>
-      <div className="on-livery bg-livery text-coal">
+      <div className="hero-field on-livery">
         <header className={`${GUTTER} relative z-10`}>
           <nav className={`${INNER} flex min-h-[76px] items-center justify-between gap-4`} aria-label="Main">
             <Link href="/" aria-label="Verto home"><Wordmark /></Link>

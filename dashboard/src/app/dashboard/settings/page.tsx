@@ -109,22 +109,24 @@ export default function SettingsPage() {
     }
   };
 
-  const saveIntegration = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveIntegration = async (disconnect = false) => {
     if (!editing) return;
     setSavingIntegration(true);
+    const values = disconnect ? { slack_webhook_url: "", discord_webhook_url: "", vercel_access_token: "", vercel_project_id: "" } : form;
     const payload: Partial<typeof form> =
-      editing === "slack" ? { slack_webhook_url: form.slack_webhook_url }
-      : editing === "discord" ? { discord_webhook_url: form.discord_webhook_url }
-      : { vercel_access_token: form.vercel_access_token, vercel_project_id: form.vercel_project_id };
+      editing === "slack" ? { slack_webhook_url: values.slack_webhook_url }
+      : editing === "discord" ? { discord_webhook_url: values.discord_webhook_url }
+      : { vercel_access_token: values.vercel_access_token, vercel_project_id: values.vercel_project_id };
     try {
       const res = await api("/api/integrations", { method: "POST", body: payload });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(typeof data.detail === "string" ? data.detail : "The connection wasn't saved. Check the values and try again.");
       }
-      setIntegrations({ ...integrations, ...payload });
-      say(true, "Connection saved.");
+      const stored = payload.vercel_access_token ? { ...payload, vercel_access_token: "hidden" } : payload;
+      setIntegrations({ ...integrations, ...stored });
+      setForm({ ...form, ...stored });
+      say(true, disconnect ? "Disconnected." : "Connection saved.");
     } catch (err) {
       say(false, err instanceof Error ? err.message : "The connection wasn't saved.");
     } finally {
@@ -289,7 +291,7 @@ export default function SettingsPage() {
 
       <dialog ref={dialog} onClose={() => setEditing(null)} aria-labelledby="connect-title" className="m-auto w-[min(500px,calc(100vw-32px))] rounded-lg border-2 border-ink bg-paper p-6 text-ink backdrop:bg-black/60 sm:p-8">
         {current && (
-          <form onSubmit={saveIntegration}>
+          <form onSubmit={(e) => { e.preventDefault(); saveIntegration(); }}>
             <div className="flex items-start justify-between gap-4">
               <h2 id="connect-title" className="display text-[30px]">Connect {current.name}</h2>
               <button type="button" onClick={() => setEditing(null)} aria-label="Close" className="-mr-2 -mt-2 grid h-11 w-11 place-items-center rounded-md hover:bg-panel"><X className="h-5 w-5" /></button>
@@ -316,7 +318,10 @@ export default function SettingsPage() {
                 </label>
               )}
             </div>
-            <button type="submit" disabled={savingIntegration} className="btn mt-7">{savingIntegration ? "Saving" : "Save connection"}</button>
+            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <button type="submit" disabled={savingIntegration} className="btn">{savingIntegration ? "Saving" : "Save connection"}</button>
+              {isConnected(current.id) && <button type="button" onClick={() => saveIntegration(true)} disabled={savingIntegration} className="link min-h-11">Disconnect</button>}
+            </div>
           </form>
         )}
       </dialog>

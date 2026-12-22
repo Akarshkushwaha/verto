@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
 import { useApi } from "@/lib/useApi";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Wordmark } from "@/components/Mark";
@@ -16,23 +17,30 @@ function SetupContent() {
   const params = useSearchParams();
   const installationId = params.get("installation_id");
   const oauthCode = params.get("code");
-  // GitHub sends people back here with an installation_id, which means steps 1 and 2 are done.
-  const [active, setActive] = useState(installationId ? 3 : 1);
-  const [done, setDone] = useState<number[]>(installationId ? [1, 2] : []);
+  const { isLoaded, isSignedIn } = useAuth();
+  // GitHub sends people back here with an installation_id. Step 2 is done once it's linked to their account.
+  const [active, setActive] = useState(installationId ? 2 : 1);
+  const [done, setDone] = useState<number[]>([]);
+  const [linking, setLinking] = useState(Boolean(installationId));
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!installationId) return;
+    if (!installationId || !isLoaded) return;
     (async () => {
+      if (!isSignedIn) return setLinking(false);
       try {
         const res = await api("/api/link-installation", { method: "POST", body: { installation_id: installationId, code: oauthCode } });
         if (!res.ok) throw new Error();
+        setDone([1, 2]);
+        setActive(3);
       } catch {
-        setError("GitHub installed the app, but we couldn't link it to your account. Sign in, then reload this page.");
+        setError("GitHub installed the app, but we couldn't link it to your account. On GitHub, open the app's settings and save again to retry.");
+      } finally {
+        setLinking(false);
       }
     })();
-  }, [installationId, oauthCode, api]);
+  }, [installationId, oauthCode, api, isLoaded, isSignedIn]);
 
   const finish = (step: number) => {
     setDone((prev) => (prev.includes(step) ? prev : [...prev, step]));
@@ -63,7 +71,11 @@ function SetupContent() {
         <Link href="/sign-up" className="btn btn-line">Sign up</Link>
       </div>
     </>,
-    <>
+    installationId && linking ? <p role="status">Linking the installation to your account.</p>
+    : installationId && isLoaded && !isSignedIn ? <>
+      <p>GitHub installed the app. Sign in to link it to your account.</p>
+      <div className="mt-5"><Link href={`/sign-in?redirect_url=${encodeURIComponent(`/setup?${params}`)}`} className="btn">Sign in to finish</Link></div>
+    </> : <>
       <p>Choose all your repositories or only the ones you want checked. GitHub opens in a new tab; come back here when you&apos;re finished.</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <a href={GITHUB_APP_INSTALL_URL} target="_blank" rel="noreferrer" className="btn">Install on GitHub</a>

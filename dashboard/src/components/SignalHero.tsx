@@ -72,7 +72,7 @@ const NARROW: Geometry = {
   car: 42, carH: 22, signal: [240, 186], scale: 0.8,
 };
 
-const LINE_COLOURS = ["#0b3df5", "#ffffff", "#131311", "#f2559d"];
+const LINE_COLOURS = ["var(--track-blue)", "#ffffff", "var(--track)", "#f2559d"];
 
 /** Polyline with rounded corners. */
 function route(points: Pt[], r = 26): string {
@@ -204,8 +204,8 @@ export function SignalHero() {
         {g.branches.map((b, i) => (
           <path key={i} d={route(b)} fill="none" stroke={LINE_COLOURS[i]} strokeWidth={g.lineW} strokeLinecap="round" />
         ))}
-        <path d={route([[g.split, g.main], ...g.siding])} fill="none" stroke="#131311" strokeWidth={g.lineW} />
-        <path d={`M-20 ${g.main}H${g.w + 20}`} stroke="#131311" strokeWidth={g.lineW} />
+        <path d={route([[g.split, g.main], ...g.siding])} fill="none" stroke="var(--track)" strokeWidth={g.lineW} />
+        <path d={`M-20 ${g.main}H${g.w + 20}`} stroke="var(--track)" strokeWidth={g.lineW} />
 
         {/* buffer stop */}
         {narrow
@@ -213,17 +213,17 @@ export function SignalHero() {
           : <path d="M1270 322V370" stroke="#d11a10" strokeWidth="16" />}
 
         {/* production station */}
-        <circle cx={narrow ? 392 : 1262} cy={g.main} r={narrow ? 13 : 19} fill="#fff" stroke="#131311" strokeWidth={narrow ? 6 : 8} />
-        <g fill="#131311" fontWeight="800" style={{ fontStretch: "112%" }}>
+        <circle cx={narrow ? 392 : 1262} cy={g.main} r={narrow ? 13 : 19} fill="#fff" stroke="var(--track)" strokeWidth={narrow ? 6 : 8} />
+        <g fill="currentColor" fontWeight="800" style={{ fontStretch: "112%" }}>
           <text x={narrow ? 432 : 1262} y={narrow ? 172 : 194} textAnchor={narrow ? "end" : "middle"} fontSize={narrow ? 20 : 27}>Production</text>
           <text x={narrow ? 306 : 1296} y={narrow ? 366 : 355} textAnchor={narrow ? "end" : "start"} fontSize={narrow ? 20 : 27}>Fix it</text>
         </g>
 
         {/* the points: a short blade that swings to the chosen route */}
         <g transform={`translate(${g.split} ${g.main})`}>
-          <circle r={g.lineW * 0.95} fill="#131311" />
+          <circle r={g.lineW * 0.95} fill="var(--track)" />
           <rect
-            x="0" y="-3" width={g.lineW * 2.4} height="6" rx="3" fill="#ffcb05"
+            x="0" y="-3" width={g.lineW * 2.4} height="6" rx="3" fill="var(--field)"
             style={{ transform: `rotate(${done && held ? 45 : 0}deg)`, transition: "transform .35s cubic-bezier(.3,1.7,.5,1)" }}
           />
         </g>
@@ -239,12 +239,12 @@ export function SignalHero() {
 
         {/* the Verto signal */}
         <g transform={`translate(${sx} ${sy}) scale(${g.scale})`}>
-          <path d="M0 0V-40" stroke="#131311" strokeWidth="9" />
-          <rect x="-29" y="-186" width="58" height="152" rx="29" fill="#131311" />
+          <path d="M0 0V-40" stroke="var(--post)" strokeWidth="9" />
+          <rect x="-29" y="-186" width="58" height="152" rx="29" fill="var(--post)" />
           {(["danger", "caution", "safe"] as const).map((s, i) => (
             <circle
               key={s} cy={-156 + i * 46} r="17"
-              fill={lampOn(s) ? { danger: "#ff3b2e", caution: "#ffa50a", safe: "#1fe08a" }[s] : "#3a3935"}
+              fill={lampOn(s) ? { danger: "#ff3b2e", caution: "#ffa50a", safe: "#1fe08a" }[s] : "var(--lens)"}
               style={{ transition: "fill .15s" }}
             />
           ))}
@@ -253,16 +253,16 @@ export function SignalHero() {
             {Array.from({ length: 8 }, (_, i) => (
               <circle
                 key={i} cx={(i % 4) * 22 + 6} cy={Math.floor(i / 4) * 22 + 6} r="7.5"
-                fill={i >= shown ? "transparent" : active.flagged.includes(i) ? (active.signal === "danger" && i !== 2 ? "#ec2a1e" : "#ff9100") : "#131311"}
-                stroke="#131311" strokeWidth="3"
+                fill={i >= shown ? "transparent" : active.flagged.includes(i) ? (active.signal === "danger" && i !== 2 ? "#ec2a1e" : "#ff9100") : "currentColor"}
+                stroke="currentColor" strokeWidth="3"
               />
             ))}
-            <text y="62" x="-1" fontSize="17" fontWeight="700" fill="#131311" className="tnum">{shown} of 8 checks</text>
+            <text y="62" x="-1" fontSize="17" fontWeight="700" fill="currentColor" className="tnum">{shown} of 8 checks</text>
           </g>
         </g>
       </svg>
 
-      <div className="bg-coal px-[max(5vw,16px)] text-white">
+      <div className="bg-coal dark:bg-panel px-[max(5vw,16px)] text-white">
         <div className="mx-auto grid max-w-[1280px] gap-x-12 gap-y-6 py-7 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center">
           <div>
             <p className="mb-3 text-[15px] text-white/70">Send a pull request down the line</p>

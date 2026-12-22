@@ -1,3 +1,4 @@
+import datetime
 import hashlib
 import hmac
 import json
@@ -104,6 +105,9 @@ def test_check_config_rejects_unknown_ids(client):
 
 
 def test_vercel_token_is_never_returned(client, monkeypatch):
+    async def fetch(token, project):
+        return set()
+    monkeypatch.setattr(main, "fetch_vercel_env_keys", fetch)
     monkeypatch.setenv("VERTO_ENCRYPTION_KEY", "Zm9vYmFyYmF6cXV4Zm9vYmFyYmF6cXV4Zm9vYmFyYmE=")
     link()
     client.post("/api/integrations", json={"vercel_access_token": "secret-token", "vercel_project_id": "prj_1"})
@@ -112,3 +116,39 @@ def test_vercel_token_is_never_returned(client, monkeypatch):
     stored = db.query(UserInstallation).first().vercel_access_token
     db.close()
     assert stored.startswith("enc:") and "secret-token" not in stored
+
+
+def test_times_are_marked_as_utc_and_cut_off_runs_show_as_error(client):
+    link()
+    db = SessionLocal()
+    db.add(DeployCheck(installation_id="111", repo_name="o/r", pr_number=1, commit_sha="a", status="pending",
+                       created_at=datetime.datetime(2026, 1, 1)))
+    db.commit()
+    db.close()
+    check = client.get("/api/checks").json()[0]
+    assert check["created_at"] == "2026-01-01T00:00:00Z" and check["status"] == "error"
+
+
+def test_new_installation_gets_the_same_settings_and_relinking_is_harmless(client, monkeypatch):
+    monkeypatch.delenv("GITHUB_CLIENT_ID", raising=False)
+    monkeypatch.setattr(main.github_service, "installation_exists", lambda i: True)
+    link()
+    client.put("/api/check-config", json={"disabled_checks": ["traffic_window"]})
+    for expected in ("linked", "already_linked"):
+        assert client.post("/api/link-installation", json={"installation_id": "222"}).json()["status"] == expected
+    db = SessionLocal()
+    assert db.query(UserInstallation).filter_by(github_installation_id="222").one().disabled_checks == ["traffic_window"]
+    db.close()
+
+
+def test_connections_can_be_removed_and_bad_vercel_tokens_are_refused(client, monkeypatch):
+    async def fetch(token, project):
+        return None if token == "bad" else {"A"}
+    monkeypatch.setattr(main, "fetch_vercel_env_keys", fetch)
+    link()
+    assert client.post("/api/integrations", json={"vercel_access_token": "bad", "vercel_project_id": "p"}).status_code == 422
+    url = "https://hooks.slack.com/services/x"
+    client.post("/api/integrations", json={"slack_webhook_url": url})
+    assert client.get("/api/integrations").json()["slack_webhook_url"] == url
+    client.post("/api/integrations", json={"slack_webhook_url": ""})
+    assert client.get("/api/integrations").json()["slack_webhook_url"] is None

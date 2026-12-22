@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import logging
 import os
+import re
 import threading
 
 import httpx
@@ -107,7 +108,7 @@ class GitHubService:
         out = []
         for commit in repo.get_commits(sha=ref, path=path)[:limit]:
             for f in commit.files:
-                if f.filename == path and f.patch and key in f.patch:
+                if f.filename == path and _touches_key(f.patch, key):
                     c = commit.commit
                     out.append({
                         "sha": commit.sha,
@@ -135,7 +136,7 @@ class GitHubService:
         marker = "<!-- verto-report -->"
         issue = self.client(installation_id).get_repo(repo_full_name).get_issue(pr_number)
         for comment in issue.get_comments():
-            if marker in (comment.body or ""):
+            if (comment.body or "").startswith(marker):  # not a person quoting the report
                 comment.edit(marker + "\n" + body)
                 return
         issue.create_comment(marker + "\n" + body)
@@ -160,6 +161,12 @@ class GitHubService:
                                     f"```\n{suggestion}\n```")
 
 
+def _touches_key(patch: str | None, key: str) -> bool:
+    """True if a commit added or removed a line with the key, not just a line next to it."""
+    word = re.compile(rf"^[+-].*\b{re.escape(key)}\b", re.M)
+    return bool(patch and word.search(patch))
+
+
 def verify_user_owns_installation(oauth_code: str, installation_id: str) -> bool:
     """Exchange the GitHub OAuth code from the install redirect for a user token and confirm
     the installation is one that user can access. Prevents linking someone else's installation."""
@@ -171,7 +178,7 @@ def verify_user_owns_installation(oauth_code: str, installation_id: str) -> bool
         user_token = token_resp.json().get("access_token")
         if not user_token:
             return False
-        resp = http.get("https://api.github.com/user/installations",
+        resp = http.get("https://api.github.com/user/installations?per_page=100",
                         headers={"Authorization": f"Bearer {user_token}", "Accept": "application/vnd.github+json"})
         if resp.status_code != 200:
             return False

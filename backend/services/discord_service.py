@@ -34,12 +34,15 @@ class DiscordService:
         action_text = f"\n**{groq_summary.get('summary_text')}**\n"
         report_link = f"[Full report]({os.environ.get('DASHBOARD_URL', 'https://verto-phi.vercel.app')}/dashboard/history)"
 
-        content = f"{header}{meta}{divider}{checks_text}{action_text}{report_link}"
-        if len(content) > 2000:
-            content = content[:1996] + "..."
+        content = f"{header}{meta}{divider}{checks_text}{action_text}"
+        room = 2000 - len(report_link)  # Discord's limit; always keep the link
+        if len(content) > room:
+            content = content[:room - 4] + "...\n"
+        content += report_link
 
         payload = {
-            "content": content
+            "content": content,
+            "allowed_mentions": {"parse": []},  # text from a PR must not be able to ping @everyone
         }
 
         async with httpx.AsyncClient(timeout=10) as client:
@@ -47,4 +50,6 @@ class DiscordService:
                 response = await client.post(self.webhook_url, json=payload)
                 response.raise_for_status()
             except Exception as e:
-                logger.warning("Failed to send Discord notification: %s", e)
+                # The error text would contain the secret webhook URL.
+                logger.warning("Failed to send Discord notification: %s %s", type(e).__name__,
+                               getattr(getattr(e, "response", None), "status_code", ""))

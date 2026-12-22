@@ -12,10 +12,13 @@ from .base import BaseCheck, CheckResult
 from .diff_utils import DiffLine, new_side_lines
 
 PY_LOOP_RE = re.compile(r"^(\s*)(async\s+)?(for\s+.+\s+in\s+.+|while\s+.+):\s*(#.*)?$")
-JS_LOOP_RE = re.compile(r"\bfor\s*\(|\bwhile\s*\(|\.forEach\s*\(|\.map\s*\(\s*async\b|for\s+await\s*\(")
+JS_LOOP_RE = re.compile(r"\b(?:for(?:\s+await)?|while)\s*\(|\.forEach\s*\(|\.map\s*\(\s*async\b")
+COMMENT_RE = re.compile(r"^\s*(#|//|\*|/\*)")
 
 PY_DB_CALL_RE = re.compile(
-    r"\b(session|db|self\.db|self\.session)\.(query|execute|get|scalar|scalars)\s*\("
+    r"\b(session|db|self\.db|self\.session)\.(query|execute|scalar|scalars)\s*\("
+    # session.get(Model, id); not requests' session.get(url)
+    r"|\b(session|db)\.get\s*\(\s*(\w+\.)?[A-Z]\w*[a-z]\w*\s*,"
     r"|\.objects\.(get|filter|exclude|all|count|first)\s*\("      # Django ORM
     r"|\.query\.(filter|filter_by|get|all|first)\s*\("              # Flask-SQLAlchemy
     r"|\bcursor\.execute\s*\("
@@ -61,30 +64,49 @@ def _python_findings(filename: str, lines: list[DiffLine]) -> list[N1Finding]:
             body.append(nxt)
         while body and not body[-1].text.strip():
             body.pop()
-        hit = next((b for b in body if PY_DB_CALL_RE.search(b.text)), None)
+        hit = next((b for b in body if PY_DB_CALL_RE.search(b.text) and not COMMENT_RE.match(b.text)), None)
         if hit and (line.added or any(b.added for b in body)):
             out.append(N1Finding(filename, line.new_lineno, body[-1].new_lineno, hit.new_lineno, hit.text.strip()))
     return out
 
 
+def _bracket_depth(text: str) -> int:
+    return sum(text.count(c) for c in "({[") - sum(text.count(c) for c in ")}]")
+
+
+def _after_header(text: str, open_paren: int) -> str:
+    """The text after the `(...)` that starts at open_paren, or all of it if it closes on a later line."""
+    depth = 0
+    for i in range(open_paren, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        if depth == 0:
+            return text[i + 1:]
+    return text[open_paren:]
+
+
 def _js_findings(filename: str, lines: list[DiffLine]) -> list[N1Finding]:
     out = []
     for i, line in enumerate(lines):
-        if not JS_LOOP_RE.search(line.text):
+        m = JS_LOOP_RE.search(line.text)
+        if not m or COMMENT_RE.match(line.text):
             continue
-        depth, opened, body = 0, False, []
-        for cur in lines[i:]:
-            if cur.hunk != line.hunk:
+        # What repeats on the first line: everything after a for/while header, or the callback itself.
+        # `for (const u of await prisma.user.findMany())` runs its query once, so the header is skipped.
+        keyword = not m.group().startswith(".")
+        rest = _after_header(line.text, m.end() - 1) if keyword else line.text[m.start():]
+        needs_statement = keyword and not rest.strip()  # `for (...)` with its body on the next line
+        depth = _bracket_depth(rest)
+        body, found = [line], line if JS_DB_CALL_RE.search(rest) else None
+        for cur in lines[i + 1:]:
+            if cur.hunk != line.hunk or (depth <= 0 and not needs_statement):
                 break
-            depth += cur.text.count("{") - cur.text.count("}")
-            opened = opened or "{" in cur.text
-            if cur is not line:
-                body.append(cur)
-            if opened and depth <= 0:
-                break
-        hit = next((b for b in [line] + body if JS_DB_CALL_RE.search(b.text)), None)
-        if hit and body and (line.added or any(b.added for b in body)):
-            out.append(N1Finding(filename, line.new_lineno, body[-1].new_lineno, hit.new_lineno, hit.text.strip()))
+            needs_statement = needs_statement and not cur.text.strip()
+            depth += _bracket_depth(cur.text)
+            body.append(cur)
+            if not found and JS_DB_CALL_RE.search(cur.text) and not COMMENT_RE.match(cur.text):
+                found = cur
+        if found and any(b.added for b in body):
+            out.append(N1Finding(filename, line.new_lineno, body[-1].new_lineno, found.new_lineno, found.text.strip()))
     return out
 
 

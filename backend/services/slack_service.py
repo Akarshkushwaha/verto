@@ -7,6 +7,14 @@ import httpx
 logger = logging.getLogger("verto.notify")
 
 
+def _text(value: Any, limit: int = 2900) -> str:
+    """Escape Slack markup (a PR title must not be able to ping a channel) and keep to Slack's block limit."""
+    value = str(value or "")
+    if len(value) > limit:
+        value = value[:limit - 3] + "..."
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 class SlackService:
     def __init__(self, webhook_url: str = None):
         self.webhook_url = webhook_url
@@ -27,14 +35,14 @@ class SlackService:
                 "type": "header",
                 "text": {
                     "type": "plain_text",
-                    "text": f"🚦 VERTO — {pr_info.get('repo_name')} {pr_info.get('version', '')}"
+                    "text": f"🚦 VERTO — {pr_info.get('repo_name')} {pr_info.get('version', '')}"[:150]
                 }
             },
             {
                 "type": "section",
                 "text": {
                     "type": "mrkdwn",
-                    "text": f"*PR #{pr_info.get('pr_number')}* — {pr_info.get('pr_title')}\n──────────────────────────────────────\n*Confidence:* {groq_summary.get('confidence_score')}/100 — {status_emoji} *{groq_summary.get('status')}*"
+                    "text": f"*PR #{pr_info.get('pr_number')}* — {_text(pr_info.get('pr_title'), 300)}\n──────────────────────────────────────\n*Confidence:* {groq_summary.get('confidence_score')}/100 — {status_emoji} *{groq_summary.get('status')}*"
                 }
             }
         ]
@@ -43,7 +51,7 @@ class SlackService:
         checks_text = ""
         for result in check_results:
             emoji = {"safe": "✅", "caution": "⚠️", "danger": "🔴"}.get(result["status"], "ℹ️")
-            checks_text += f"{emoji} *{result['check_name']}*: {result['finding']}\n"
+            checks_text += f"{emoji} *{result['check_name']}*: {_text(result['finding'], 250)}\n"
         
         blocks.append({
             "type": "section",
@@ -58,7 +66,7 @@ class SlackService:
             "type": "section",
             "text": {
                 "type": "mrkdwn",
-                "text": f"*Action required:*\n{groq_summary.get('summary_text')}"
+                "text": f"*Action required:*\n{_text(groq_summary.get('summary_text'), 2000)}"
             }
         })
 
@@ -74,7 +82,7 @@ class SlackService:
 
         summary_text = groq_summary.get('summary_text') or "No summary available"
         payload = {
-            "text": f"Verto Deploy Check: {groq_summary.get('status')} - {summary_text[:100]}...",
+            "text": f"Verto Deploy Check: {groq_summary.get('status')} - {_text(summary_text, 100)}",
             "blocks": blocks
         }
 
@@ -83,4 +91,6 @@ class SlackService:
                 response = await client.post(self.webhook_url, json=payload)
                 response.raise_for_status()
             except Exception as e:
-                logger.warning("Failed to send Slack notification: %s", e)
+                # The error text would contain the secret webhook URL.
+                logger.warning("Failed to send Slack notification: %s %s", type(e).__name__,
+                               getattr(getattr(e, "response", None), "status_code", ""))

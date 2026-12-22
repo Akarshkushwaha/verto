@@ -77,3 +77,16 @@ class Incident(Base):
     safe_min = Column(Float, nullable=True)
     safe_max = Column(Float, nullable=True)
     created_at = Column(DateTime, default=utcnow)
+
+
+def account_installations(db, installation_id: str) -> list[str]:
+    """Rules and incidents are saved on a user's first installation but apply to all of them.
+    Returns this installation plus the first installation of each user linked to it."""
+    ids = {installation_id}
+    users = db.query(UserInstallation.clerk_user_id).filter(
+        UserInstallation.github_installation_id == installation_id).all()
+    for (user_id,) in users:
+        first = db.query(UserInstallation.github_installation_id).filter(
+            UserInstallation.clerk_user_id == user_id).order_by(UserInstallation.id).first()
+        ids.add(first[0])
+    return sorted(ids)

@@ -5,7 +5,7 @@ from typing import Any, Dict
 import regex  # third-party `regex` module: supports a timeout, unlike stdlib `re`
 
 from db import SessionLocal
-from models import CustomRule
+from models import CustomRule, account_installations
 
 from .base import BaseCheck, CheckResult
 
@@ -20,7 +20,7 @@ def _load_rules(installation_id: str) -> list[tuple[str, str, str]]:
     db = SessionLocal()
     try:
         rows = db.query(CustomRule).filter(CustomRule.is_active.is_(True),
-                                           CustomRule.installation_id == installation_id).all()
+                                           CustomRule.installation_id.in_(account_installations(db, installation_id))).all()
         return [(r.name, r.regex_pattern, r.failure_level) for r in rows]
     finally:
         db.close()
@@ -30,7 +30,7 @@ def evaluate_rules(rules: list[tuple[str, str, str]], text: str) -> tuple[list[t
     matched, errors = [], []
     for name, pattern, level in rules:
         try:
-            if regex.search(pattern, text, timeout=REGEX_TIMEOUT_SECONDS):
+            if regex.search(pattern, text, flags=regex.MULTILINE, timeout=REGEX_TIMEOUT_SECONDS):
                 matched.append((name, level))
         except TimeoutError:
             errors.append(f"{name}: timed out (pattern too expensive)")

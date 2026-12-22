@@ -4,6 +4,7 @@ import os
 import re
 from typing import Literal
 
+import regex
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -22,12 +23,14 @@ from auth import get_current_user  # noqa: E402
 from crypto import can_encrypt, decrypt_secret, encrypt_secret  # noqa: E402
 from db import get_db  # noqa: E402
 from models import CustomRule, DeployCheck, Incident, UserInstallation  # noqa: E402
-from pipeline import check_runner, github_service, process_pull_request  # noqa: E402
+from checks.env_var_validator import fetch_vercel_env_keys  # noqa: E402
+from pipeline import check_runner, github_service, is_stale, process_pull_request  # noqa: E402
 from services.llm_service import PROVIDERS, LLMKeyError, LLMService  # noqa: E402
 from services.github_service import verify_user_owns_installation  # noqa: E402
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
                     format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO lines contain secret webhook URLs
 logger = logging.getLogger("verto.api")
 
 # Behind Render's proxy, run uvicorn with --proxy-headers so this is the real client IP.
@@ -50,18 +53,28 @@ def installation_ids_for(user: dict, db: Session) -> list[str]:
     return [r[0] for r in rows]
 
 
+def first_installation(user: dict, db: Session) -> UserInstallation | None:
+    return (db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"])
+            .order_by(UserInstallation.id).first())
+
+
 def primary_installation(user: dict, db: Session) -> UserInstallation:
-    inst = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).first()
+    inst = first_installation(user, db)
     if not inst:
         raise HTTPException(status_code=400, detail="No GitHub App installation linked. Install the app first.")
     return inst
 
 
+def utc_iso(value) -> str:
+    """Stored times are naive UTC. Without the Z, browsers read them as local time."""
+    return value.isoformat() + "Z"
+
+
 def serialize_check(c: DeployCheck) -> dict:
     return {
         "id": c.id, "pr_number": c.pr_number, "repo_name": c.repo_name, "commit_sha": c.commit_sha,
-        "status": c.status, "confidence_score": c.confidence_score, "summary_text": c.summary_text,
-        "created_at": c.created_at.isoformat() if c.created_at else None,
+        "status": "error" if is_stale(c) else c.status, "confidence_score": c.confidence_score, "summary_text": c.summary_text,
+        "created_at": utc_iso(c.created_at) if c.created_at else None,
         "results": [{"check_name": r.check_name, "status": r.status, "details": r.details} for r in c.results],
     }
 
@@ -111,10 +124,6 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
         sha = pr.get("head", {}).get("sha")
         if not (installation_id and repo and sha):
             raise HTTPException(status_code=400, detail="Malformed pull_request payload")
-        try:
-            github_service.set_commit_status(installation_id, repo, sha, "pending", "Verto is running pre-deployment checks...")
-        except Exception:  # noqa: BLE001 - status is cosmetic; still run the checks
-            logger.exception("Could not set pending status")
         # Respond fast (GitHub times out after 10s) and do the real work after the response.
         background_tasks.add_task(process_pull_request, payload)
         return JSONResponse({"status": "checks_triggered"}, status_code=202)
@@ -123,6 +132,10 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
 
 
 # ---------------------------------------------------------------- installation linking
+SHARED_SETTINGS = ("slack_webhook_url", "discord_webhook_url", "vercel_access_token", "vercel_project_id",
+                   "llm_provider", "llm_model", "llm_api_key", "disabled_checks")
+
+
 class LinkInstallationRequest(BaseModel):
     installation_id: str = Field(pattern=r"^\d+$")
     code: str | None = None  # GitHub OAuth code from the install redirect
@@ -132,6 +145,10 @@ class LinkInstallationRequest(BaseModel):
 @limiter.limit("10/minute")
 def link_installation(request: Request, req: LinkInstallationRequest, user: dict = Depends(get_current_user),
                       db: Session = Depends(get_db)):
+    # First, because GitHub's code works only once: reloading the setup page must not look like a failure.
+    if req.installation_id in installation_ids_for(user, db):
+        return {"status": "already_linked"}
+
     if os.environ.get("GITHUB_CLIENT_ID") and os.environ.get("GITHUB_CLIENT_SECRET"):
         # Strong check: the GitHub user who installed the app must have access to this installation.
         if not req.code or not verify_user_owns_installation(req.code, req.installation_id):
@@ -145,11 +162,10 @@ def link_installation(request: Request, req: LinkInstallationRequest, user: dict
         if other:
             raise HTTPException(status_code=403, detail="Installation already linked to another account")
 
-    existing = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"],
-                                                 UserInstallation.github_installation_id == req.installation_id).first()
-    if existing:
-        return {"status": "already_linked"}
-    db.add(UserInstallation(clerk_user_id=user["sub"], github_installation_id=req.installation_id))
+    # Settings are per account in the dashboard, so another installation starts with the same ones.
+    first = first_installation(user, db)
+    settings = {c: getattr(first, c) for c in SHARED_SETTINGS} if first else {}
+    db.add(UserInstallation(clerk_user_id=user["sub"], github_installation_id=req.installation_id, **settings))
     db.commit()
     return {"status": "linked", "installation_id": req.installation_id}
 
@@ -190,7 +206,7 @@ def serialize_llm(inst: UserInstallation) -> dict | None:
 @app.get("/api/integrations")
 @limiter.limit("30/minute")
 def get_integrations(request: Request, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
-    inst = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).first()
+    inst = first_installation(user, db)
     if not inst:
         return {"has_installation": False, "installation_count": 0, "slack_webhook_url": None,
                 "discord_webhook_url": None, "vercel_access_token": None, "vercel_project_id": None,
@@ -215,6 +231,13 @@ def update_integrations(request: Request, req: IntegrationsRequest, user: dict =
     installations = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).all()
     if not installations:
         raise HTTPException(status_code=400, detail="No GitHub App installation linked")
+    if req.vercel_access_token and req.vercel_project_id:
+        token = req.vercel_access_token
+        if token == "hidden":
+            token = decrypt_secret(installations[0].vercel_access_token)
+        if not re.fullmatch(r"[\w-]{1,100}", req.vercel_project_id) or not re.fullmatch(r"[\x21-\x7e]+", token or "") \
+                or asyncio.run(fetch_vercel_env_keys(token, req.vercel_project_id)) is None:
+            raise HTTPException(status_code=422, detail="Vercel didn't accept this token and project ID. Check both.")
     for inst in installations:
         if req.slack_webhook_url is not None:
             inst.slack_webhook_url = req.slack_webhook_url or None
@@ -307,8 +330,8 @@ class RuleCreate(BaseModel):
     @classmethod
     def validate_regex_pattern(cls, v):
         try:
-            re.compile(v)
-        except re.error as exc:
+            regex.compile(v, flags=regex.MULTILINE)  # same engine and flags as the scanner
+        except regex.error as exc:
             raise ValueError(f"Invalid regex pattern: {exc}")
         return v
 
@@ -363,7 +386,7 @@ class IncidentCreate(BaseModel):
 def serialize_incident(i: Incident) -> dict:
     return {"id": i.id, "config_key": i.config_key, "severity": i.severity, "notes": i.notes,
             "repo_name": i.repo_name, "safe_min": i.safe_min, "safe_max": i.safe_max,
-            "created_at": i.created_at.isoformat() if i.created_at else None}
+            "created_at": utc_iso(i.created_at) if i.created_at else None}
 
 
 @app.post("/api/incidents", summary="Record a production incident against a config key")
