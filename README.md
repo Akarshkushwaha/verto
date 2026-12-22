@@ -59,14 +59,14 @@ sequenceDiagram
     participant API as Verto API (FastAPI)
     participant Checks as Check engines
     participant DB as Postgres (Neon)
-    participant LLM as Groq
+    participant LLM as LLM (Groq or the user's own key)
 
     Dev->>GH: open / push to PR
     GH->>API: webhook (HMAC-signed)
     API->>API: verify signature
-    API->>GH: commit status: pending
     API-->>GH: 202 Accepted (work continues in background)
-    API->>DB: insert run (idempotent per commit)
+    API->>DB: insert run (idempotent per PR and commit)
+    API->>GH: commit status: pending
     API->>GH: fetch PR files + patches
     par all engines run concurrently, each with a timeout
         Checks->>GH: .env.example, git history of config keys
@@ -87,7 +87,7 @@ sequenceDiagram
 - `backend/main.py`: the HTTP API (webhook, dashboard endpoints). Auth uses Clerk JWTs (RS256, with the signing keys cached from JWKS). Rate limiting uses slowapi.
 - `backend/pipeline.py`: the PR analysis pipeline, run as a background task after the webhook returns.
 - `backend/checks/`: one class per engine, all behind a `BaseCheck` interface. `CheckRunner` runs the engines concurrently with `asyncio.gather`, gives each a timeout, and turns a crash into a caution result.
-- `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), Groq, Slack and Discord.
+- `backend/services/`: the GitHub App client (installation tokens cached per installation; sync PyGithub calls moved off the event loop with `asyncio.to_thread`), the LLM client (one OpenAI-compatible client for every provider), Slack and Discord.
 - `dashboard/`: a Next.js App Router app with Clerk. It shows history, settings, custom rules, incident memory and per-check toggles.
 
 ### Tech stack
@@ -99,7 +99,7 @@ sequenceDiagram
 | Auth | Clerk | Hosted auth. The backend verifies RS256 JWTs against cached JWKS public keys and stores no passwords. |
 | Database | PostgreSQL (Neon) + SQLAlchemy 2 + Alembic | The data is relational and needs joins and aggregates. JSON columns hold the engine-specific details, and migrations are versioned. |
 | Integration | GitHub App (PyGithub) | Short-lived, per-installation tokens with fine-grained permissions, plus webhooks and a bot identity. |
-| LLM | Groq (`openai/gpt-oss-120b`) | Fast and cheap, with an OpenAI-compatible API and JSON mode. Used for text only, never for the verdict. |
+| LLM | Groq (`openai/gpt-oss-120b`) by default, or the user's own key | Fast and cheap, with an OpenAI-compatible API and JSON mode. Used for text only, never for the verdict. |
 | Hosting | Render (API), Vercel (dashboard) | Git-push deploys. Render runs a long-lived process, which the background tasks need. |
 
 ### Database design
@@ -117,7 +117,7 @@ sequenceDiagram
 - **Data isolation:** every dashboard query is scoped to the caller's linked installations. When a user tries to touch another tenant's object, the API returns 404 rather than 403, so object IDs can't be probed.
 - **Installation linking:** linking is verified through GitHub OAuth (when configured), so no one can claim someone else's installation.
 - **Custom rules:** user regexes run with a timeout to prevent ReDoS.
-- **Notification URLs:** Slack and Discord webhook URLs are restricted to an allow-list of hosts to prevent SSRF.
+- **Notification URLs:** Slack and Discord webhook URLs are restricted to an allow-list of hosts to prevent SSRF. LLM provider URLs are fixed in code for the same reason.
 
 ---
 
