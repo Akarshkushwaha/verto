@@ -32,6 +32,7 @@ const INTEGRATIONS: { id: Integration; name: string; desc: string; hint: string 
 export default function SettingsPage() {
   const api = useApi();
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [rules, setRules] = useState<Rule[]>([]);
   const [newRule, setNewRule] = useState<RuleInput>(NO_RULE);
@@ -68,7 +69,8 @@ export default function SettingsPage() {
       try {
         const [rulesRes, integRes] = await Promise.all([api("/api/rules"), api("/api/integrations")]);
         if (rulesRes.ok) setRules(await rulesRes.json());
-        if (integRes.ok) {
+        if (!integRes.ok) throw new Error();
+        {
           const data = await integRes.json();
           setIntegrations((prev) => ({ ...prev, ...data }));
           setDisabled(data.disabled_checks || []);
@@ -81,7 +83,7 @@ export default function SettingsPage() {
           });
         }
       } catch {
-        setNotice({ ok: false, text: "The Verto API didn't answer. Reload to see your settings." });
+        setFailed(true);
       } finally {
         setLoaded(true);
       }
@@ -169,11 +171,26 @@ export default function SettingsPage() {
     <>
       <h1 className="display text-[clamp(34px,4.6vw,56px)]">Settings</h1>
 
-      {loaded && !linked && (
+      <nav aria-label="On this page" className="mt-5 flex flex-wrap gap-x-6">
+        {[["#checks", "Checks"], ["#rules", "Your own rules"], ["#connections", "Connections"], ["#ai-key-panel", "Your AI key"], ["#incidents", "Incident memory"]].map(([href, name]) => (
+          <a key={href} href={href} className="link flex min-h-11 items-center">{name}</a>
+        ))}
+      </nav>
+
+      {!loaded && <p role="status" className="mt-6 text-muted">Loading your settings. After a quiet spell the server can take up to a minute to wake up.</p>}
+
+      {failed && (
+        <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-panel p-6">
+          <p className="max-w-[56ch] font-semibold">The Verto API didn&apos;t answer, so your settings, including your AI key, can&apos;t be shown yet.</p>
+          <button type="button" onClick={() => window.location.reload()} className="btn">Try again</button>
+        </div>
+      )}
+
+      {loaded && !failed && !linked && (
         <div className="on-livery mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-livery p-6 text-coal">
           <div>
             <p className="wide text-[22px]">Connect a repository first</p>
-            <p className="max-w-[56ch]">Checks, rules and incidents belong to a GitHub installation. If you just installed the app, reload this page.</p>
+            <p className="max-w-[56ch]">Checks, rules, incidents and your AI key belong to a GitHub installation. If you just installed the app, reload this page.</p>
           </div>
           <Link href="/setup" className="btn btn-coal">Connect GitHub</Link>
         </div>
@@ -181,7 +198,7 @@ export default function SettingsPage() {
 
       <div className="mt-11 grid gap-x-16 gap-y-14 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         <div className="space-y-14">
-          <section>
+          <section id="checks" className="scroll-mt-6">
             <h2 className="wide text-[24px]">Checks</h2>
             <p className="mt-1.5 text-muted">Pull a lever to switch a check on or off for your pull requests.</p>
             <ul className="mt-4 border-t-2 border-ink">
@@ -203,7 +220,7 @@ export default function SettingsPage() {
             </button>
           </section>
 
-          <section>
+          <section id="rules" className="scroll-mt-6">
             <div className="flex items-center justify-between gap-4">
               <h2 className="wide text-[24px]">Your own rules</h2>
               {linked && <button type="button" onClick={() => setAdding(!adding)} className="link min-h-11">{adding ? "Cancel" : "Add a rule"}</button>}
@@ -261,7 +278,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-14">
-          <section>
+          <section id="connections" className="scroll-mt-6">
             <h2 className="wide text-[24px]">Connections</h2>
             <ul className="mt-4 border-t-2 border-ink">
               <li className="flex items-center justify-between gap-4 border-b border-rule py-3.5">
@@ -282,10 +299,10 @@ export default function SettingsPage() {
               ))}
             </ul>
           </section>
-          {integrations.llm_providers.length > 0 && (
+          <div id="ai-key-panel" className="scroll-mt-6">{integrations.llm_providers.length > 0 && (
             <AiKeyPanel enabled={linked} providers={integrations.llm_providers} saved={integrations.llm} onSaved={(llm) => setIntegrations((prev) => ({ ...prev, llm }))} say={say} />
-          )}
-          <IncidentsPanel enabled={linked} />
+          )}</div>
+          <div id="incidents" className="scroll-mt-6"><IncidentsPanel enabled={linked} /></div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -8,7 +8,19 @@ import { useApi } from "@/lib/useApi";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Wordmark } from "@/components/Mark";
 
-const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker";
+const GITHUB_APP_INSTALL_URL = "https://github.com/apps/verto-deploy-checker/installations/new";
+const STATE_KEY = "verto-install-state";
+
+/** GitHub hands `state` back after the install, which proves the install was started in this browser. */
+function withState(e: React.MouseEvent<HTMLAnchorElement>) {
+  try {
+    const state = localStorage.getItem(STATE_KEY) ?? crypto.randomUUID();
+    localStorage.setItem(STATE_KEY, state);
+    e.currentTarget.href = `${GITHUB_APP_INSTALL_URL}?state=${state}`;
+  } catch {
+    /* storage blocked: they get asked to confirm the link instead */
+  }
+}
 
 const STEPS = ["Create your account", "Install the GitHub App", "Open a pull request"];
 
@@ -17,30 +29,53 @@ function SetupContent() {
   const params = useSearchParams();
   const installationId = params.get("installation_id");
   const oauthCode = params.get("code");
+  const state = params.get("state");
   const { isLoaded, isSignedIn } = useAuth();
   // GitHub sends people back here with an installation_id. Step 2 is done once it's linked to their account.
   const [active, setActive] = useState(installationId ? 2 : 1);
   const [done, setDone] = useState<number[]>([]);
   const [linking, setLinking] = useState(Boolean(installationId));
+  const [mustConfirm, setMustConfirm] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
+
+  const link = useCallback(async () => {
+    setMustConfirm(false);
+    setLinking(true);
+    setError("");
+    try {
+      const res = await api("/api/link-installation", { method: "POST", body: { installation_id: installationId, code: oauthCode } });
+      if (res.status === 403) {
+        return setError("GitHub didn't confirm that you manage this installation. Only the account owner, or an admin of every repository in it, can link it.");
+      }
+      if (!res.ok) throw new Error();
+      setDone([1, 2]);
+      setActive(3);
+    } catch {
+      setError("GitHub installed the app, but we couldn't link it to your account. On GitHub, open the app's settings and save again to retry.");
+    } finally {
+      setLinking(false);
+    }
+  }, [api, installationId, oauthCode]);
 
   useEffect(() => {
     if (!installationId || !isLoaded) return;
     (async () => {
       if (!isSignedIn) return setLinking(false);
+      let expected: string | null = null;
       try {
-        const res = await api("/api/link-installation", { method: "POST", body: { installation_id: installationId, code: oauthCode } });
-        if (!res.ok) throw new Error();
-        setDone([1, 2]);
-        setActive(3);
+        expected = localStorage.getItem(STATE_KEY);
       } catch {
-        setError("GitHub installed the app, but we couldn't link it to your account. On GitHub, open the app's settings and save again to retry.");
-      } finally {
-        setLinking(false);
+        /* storage blocked: ask below */
       }
+      // Without our own state, someone else may have sent this link to connect their installation to this account.
+      if (!state || state !== expected) {
+        setMustConfirm(true);
+        return setLinking(false);
+      }
+      await link();
     })();
-  }, [installationId, oauthCode, api, isLoaded, isSignedIn]);
+  }, [installationId, state, link, isLoaded, isSignedIn]);
 
   const finish = (step: number) => {
     setDone((prev) => (prev.includes(step) ? prev : [...prev, step]));
@@ -75,10 +110,13 @@ function SetupContent() {
     : installationId && isLoaded && !isSignedIn ? <>
       <p>GitHub installed the app. Sign in to link it to your account.</p>
       <div className="mt-5"><Link href={`/sign-in?redirect_url=${encodeURIComponent(`/setup?${params}`)}`} className="btn">Sign in to finish</Link></div>
+    </> : mustConfirm ? <>
+      <p>Did you just install Verto on GitHub yourself? Link it only if you did. If someone sent you this page, close it: linking would let their pull requests use your settings and AI key.</p>
+      <div className="mt-5"><button type="button" onClick={link} className="btn">Yes, link it to my account</button></div>
     </> : <>
       <p>Choose all your repositories or only the ones you want checked. GitHub opens in a new tab; come back here when you&apos;re finished.</p>
       <div className="mt-5 flex flex-wrap gap-3">
-        <a href={GITHUB_APP_INSTALL_URL} target="_blank" rel="noreferrer" className="btn">Install on GitHub</a>
+        <a href={GITHUB_APP_INSTALL_URL} onClick={withState} target="_blank" rel="noreferrer" className="btn">Install on GitHub</a>
         <button type="button" onClick={verify} disabled={verifying} className="btn btn-line">{verifying ? "Checking" : "I've installed it"}</button>
       </div>
     </>,

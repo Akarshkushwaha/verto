@@ -40,8 +40,9 @@ def _load_installation_settings(installation_id: str) -> dict:
             if llm else LLMService.shared(),
             "vercel_access_token": decrypt_secret(inst.vercel_access_token) if inst else None,
             "vercel_project_id": inst.vercel_project_id if inst else None,
-            "slack_webhook_url": (inst.slack_webhook_url if inst else None) or os.getenv("SLACK_WEBHOOK_URL"),
-            "discord_webhook_url": (inst.discord_webhook_url if inst else None) or os.getenv("DISCORD_WEBHOOK_URL"),
+            # No server-wide default: that would send one user's results to someone else's channel.
+            "slack_webhook_url": inst.slack_webhook_url if inst else None,
+            "discord_webhook_url": inst.discord_webhook_url if inst else None,
             "disabled_checks": (inst.disabled_checks or []) if inst else [],
         }
     finally:

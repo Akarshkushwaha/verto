@@ -75,7 +75,7 @@ export function AiKeyPanel({ enabled, providers, saved, onSaved, say }: Props) {
       <div className="mt-4 flex items-center justify-between gap-4 border-b border-t-2 border-b-rule border-t-ink py-3.5">
         <span className="min-w-0">
           <span className="flex items-center gap-2.5 font-bold"><span className="lamp" data-s={saved ? "safe" : undefined} />{saved ? savedName : "Verto's shared key"}</span>
-          <span className="block break-words text-[15px] text-muted">{saved ? saved.model : "You haven't added your own key."}</span>
+          <span className="block break-words text-[15px] text-muted">{saved ? saved.model : enabled ? "You haven't added your own key." : "Connect a repository first, then add your key here."}</span>
         </span>
         <button type="button" onClick={toggle} disabled={!enabled || busy} aria-expanded={open} className="link min-h-11 flex-none disabled:opacity-50">
           {open ? "Cancel" : saved ? "Change" : "Add a key"}

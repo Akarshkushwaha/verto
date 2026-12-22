@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, selectinload  # noqa: E402
 
 from auth import get_current_user  # noqa: E402
 from crypto import can_encrypt, decrypt_secret, encrypt_secret  # noqa: E402
-from db import get_db  # noqa: E402
+from db import DATABASE_URL, get_db  # noqa: E402
 from models import CustomRule, DeployCheck, Incident, UserInstallation  # noqa: E402
 from checks.env_var_validator import fetch_vercel_env_keys  # noqa: E402
 from pipeline import check_runner, github_service, is_stale, process_pull_request  # noqa: E402
@@ -153,8 +153,12 @@ def link_installation(request: Request, req: LinkInstallationRequest, user: dict
         # Strong check: the GitHub user who installed the app must have access to this installation.
         if not req.code or not verify_user_owns_installation(req.code, req.installation_id):
             raise HTTPException(status_code=403, detail="Could not verify you own this installation")
+    elif not DATABASE_URL.startswith("sqlite"):
+        # Installation ids are guessable, so without OAuth there is no proof of ownership. Fail closed.
+        raise HTTPException(status_code=503, detail="This server can't verify GitHub ownership yet: "
+                                                    "GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are not set.")
     else:
-        # Fallback (OAuth not configured): the installation must exist and not be claimed by someone else.
+        # Local development only: the installation must exist and not be claimed by someone else.
         if not github_service.installation_exists(int(req.installation_id)):
             raise HTTPException(status_code=404, detail="Installation not found")
         other = db.query(UserInstallation).filter(UserInstallation.github_installation_id == req.installation_id,
@@ -231,6 +235,8 @@ def update_integrations(request: Request, req: IntegrationsRequest, user: dict =
     installations = db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).all()
     if not installations:
         raise HTTPException(status_code=400, detail="No GitHub App installation linked")
+    if req.vercel_access_token and not can_encrypt() and not DATABASE_URL.startswith("sqlite"):
+        raise HTTPException(status_code=503, detail="This server can't store tokens safely yet: VERTO_ENCRYPTION_KEY is not set.")
     if req.vercel_access_token and req.vercel_project_id:
         token = req.vercel_access_token
         if token == "hidden":

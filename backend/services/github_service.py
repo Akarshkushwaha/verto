@@ -168,8 +168,10 @@ def _touches_key(patch: str | None, key: str) -> bool:
 
 
 def verify_user_owns_installation(oauth_code: str, installation_id: str) -> bool:
-    """Exchange the GitHub OAuth code from the install redirect for a user token and confirm
-    the installation is one that user can access. Prevents linking someone else's installation."""
+    """Exchange the GitHub OAuth code from the install redirect for a user token and confirm this user
+    controls the installation: it is on their own account, or they are an admin of every repository in it.
+    Merely having access is not enough: GitHub lists an installation for anyone who can see one of its
+    repositories, and a link shows the results of all of them."""
     client_id, secret = os.environ.get("GITHUB_CLIENT_ID"), os.environ.get("GITHUB_CLIENT_SECRET")
     with httpx.Client(timeout=10) as http:
         token_resp = http.post("https://github.com/login/oauth/access_token",
@@ -178,11 +180,36 @@ def verify_user_owns_installation(oauth_code: str, installation_id: str) -> bool
         user_token = token_resp.json().get("access_token")
         if not user_token:
             return False
-        resp = http.get("https://api.github.com/user/installations?per_page=100",
-                        headers={"Authorization": f"Bearer {user_token}", "Accept": "application/vnd.github+json"})
-        if resp.status_code != 200:
+        headers = {"Authorization": f"Bearer {user_token}", "Accept": "application/vnd.github+json"}
+
+        def pages(path: str, key: str):
+            for page in range(1, 31):
+                resp = http.get(f"https://api.github.com{path}?per_page=100&page={page}", headers=headers)
+                if resp.status_code != 200:
+                    return
+                items = resp.json().get(key, [])
+                yield from items
+                if len(items) < 100:
+                    return
+
+        inst = next((i for i in pages("/user/installations", "installations")
+                     if str(i["id"]) == str(installation_id)), None)
+        if not inst:
             return False
-        return any(str(i["id"]) == str(installation_id) for i in resp.json().get("installations", []))
+        me = http.get("https://api.github.com/user", headers=headers)
+        if me.status_code == 200 and inst["account"]["id"] == me.json()["id"]:
+            return True
+        if inst["account"].get("type") == "User":
+            return False  # someone else's personal account
+        repos = list(pages(f"/user/installations/{int(installation_id)}/repositories", "repositories"))
+        return (bool(repos) and all(r.get("permissions", {}).get("admin") for r in repos)
+                and len(repos) == _installation_repo_count(installation_id))
+
+
+def _installation_repo_count(installation_id: str) -> int:
+    """How many repositories the installation really has, including ones the user can't see."""
+    from pipeline import github_service  # the shared instance; imported late to avoid a cycle
+    return github_service.integration.get_app_installation(int(installation_id)).get_repos().totalCount
 
 
 class RepoContext:

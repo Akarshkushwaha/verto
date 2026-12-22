@@ -17,7 +17,8 @@ def _jwks_client(url: str) -> PyJWKClient:
 
 
 def _authorized_parties() -> list[str]:
-    raw = os.environ.get("CLERK_AUTHORIZED_PARTIES", "")
+    # Falls back to the dashboard's own origins, so a token issued for another site is never accepted.
+    raw = os.environ.get("CLERK_AUTHORIZED_PARTIES") or os.environ.get("CORS_ORIGINS", "")
     return [p.strip() for p in raw.split(",") if p.strip()]
 
 

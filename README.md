@@ -143,7 +143,9 @@ sequenceDiagram
 **Security**
 - **Webhooks:** checked with HMAC-SHA256 using a constant-time comparison.
 - **Data isolation:** every dashboard query is scoped to the caller's linked installations. When a user tries to touch another tenant's object, the API returns 404 rather than 403, so object IDs can't be probed.
-- **Installation linking:** linking is verified through GitHub OAuth (when configured), so no one can claim someone else's installation.
+- **Installation linking:** verified through GitHub OAuth. You must own the account, or be an admin of every repository in the installation. Without OAuth configured, a deployed server refuses to link. The setup page also checks a `state` value, so a link sent by someone else can't silently connect their installation to your account.
+- **Notifications:** results go only to the Slack or Discord channel that the installation's own user connected.
+- **Browser headers:** the dashboard can't be framed by other sites (clickjacking).
 - **Custom rules:** user regexes run with a timeout to prevent ReDoS.
 - **Notification URLs:** Slack and Discord webhook URLs are restricted to an allow-list of hosts to prevent SSRF. LLM provider URLs are fixed in code for the same reason.
 
@@ -166,7 +168,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env              # fill in the values
 alembic upgrade head
 uvicorn main:app --reload --proxy-headers
-pytest                            # 84 tests: engines, scoring, pipeline, API isolation
+pytest                            # 104 tests: engines, scoring, pipeline, login and data isolation
 ```
 
 To receive webhooks locally, expose port 8000 (e.g. `ngrok http 8000`) and set the GitHub App webhook URL to `https://<tunnel>/webhooks/github`.
