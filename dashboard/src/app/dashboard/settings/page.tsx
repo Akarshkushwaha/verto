@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trash2, X } from "lucide-react";
 import { useApi } from "@/lib/useApi";
 import { ENGINES } from "@/lib/checks";
+import { AiKeyPanel, type AiKey, type AiProvider } from "@/components/AiKeyPanel";
 import { IncidentsPanel } from "@/components/IncidentsPanel";
 
 type RuleInput = { name: string; regex_pattern: string; failure_level: string };
@@ -45,6 +46,8 @@ export default function SettingsPage() {
     vercel_project_id: null as string | null,
     has_installation: false,
     installation_count: 0,
+    llm: null as AiKey | null,
+    llm_providers: [] as AiProvider[],
   });
   const [form, setForm] = useState({ slack_webhook_url: "", discord_webhook_url: "", vercel_access_token: "", vercel_project_id: "" });
   const [editing, setEditing] = useState<Integration | null>(null);
@@ -67,7 +70,7 @@ export default function SettingsPage() {
         if (rulesRes.ok) setRules(await rulesRes.json());
         if (integRes.ok) {
           const data = await integRes.json();
-          setIntegrations(data);
+          setIntegrations((prev) => ({ ...prev, ...data }));
           setDisabled(data.disabled_checks || []);
           setSavedDisabled(data.disabled_checks || []);
           setForm({
@@ -277,6 +280,9 @@ export default function SettingsPage() {
               ))}
             </ul>
           </section>
+          {integrations.llm_providers.length > 0 && (
+            <AiKeyPanel enabled={linked} providers={integrations.llm_providers} saved={integrations.llm} onSaved={(llm) => setIntegrations((prev) => ({ ...prev, llm }))} say={say} />
+          )}
           <IncidentsPanel enabled={linked} />
         </div>
       </div>

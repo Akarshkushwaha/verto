@@ -13,13 +13,12 @@ from crypto import decrypt_secret
 from db import SessionLocal
 from models import CheckResult, DeployCheck, UserInstallation
 from scoring import fallback_summary, verdict
-from services import DiscordService, GitHubService, GroqService, SlackService
+from services import DiscordService, GitHubService, LLMService, SlackService
 from services.github_service import RepoContext
 
 logger = logging.getLogger("verto.pipeline")
 
 check_runner = CheckRunner()
-groq_service = GroqService()
 github_service = GitHubService()
 
 FIX_CONTEXT_LINES = 15
@@ -29,8 +28,13 @@ MAX_AUTO_FIXES = 2
 def _load_installation_settings(installation_id: str) -> dict:
     db = SessionLocal()
     try:
-        inst = db.query(UserInstallation).filter(UserInstallation.github_installation_id == installation_id).first()
+        rows = db.query(UserInstallation).filter(UserInstallation.github_installation_id == installation_id).all()
+        inst = rows[0] if rows else None
+        # Several teammates can link the same installation; use whichever of them saved an LLM key.
+        llm = next((r for r in rows if r.llm_provider), None)
         return {
+            "llm": LLMService(decrypt_secret(llm.llm_api_key), llm.llm_provider, llm.llm_model, own_key=True)
+            if llm else LLMService.shared(),
             "vercel_access_token": decrypt_secret(inst.vercel_access_token) if inst else None,
             "vercel_project_id": inst.vercel_project_id if inst else None,
             "slack_webhook_url": (inst.slack_webhook_url if inst else None) or os.getenv("SLACK_WEBHOOK_URL"),
@@ -90,7 +94,7 @@ def _report_markdown(v: dict, summary: str, results: list) -> str:
     return "\n".join(lines)
 
 
-async def _auto_fix(results: list, installation_id: int, repo: str, pr_number: int, sha: str) -> None:
+async def _auto_fix(llm: LLMService, results: list, installation_id: int, repo: str, pr_number: int, sha: str) -> None:
     """For auto-fixable findings, ask the LLM to rewrite exactly the flagged lines and post a
     GitHub suggestion over that range, so the author can apply it with one click."""
     fixable = [r for r in results if r.raw_data.get("auto_fixable")][:MAX_AUTO_FIXES]
@@ -104,7 +108,7 @@ async def _auto_fix(results: list, installation_id: int, repo: str, pr_number: i
             snippet = "\n".join(file_lines[start - 1:end])
             context = "\n".join(file_lines[max(0, start - 1 - FIX_CONTEXT_LINES):end + FIX_CONTEXT_LINES])
             language = "python" if path.endswith(".py") else "typescript"
-            fix = await groq_service.fix_snippet(snippet, context, r.finding, language)
+            fix = await llm.fix_snippet(snippet, context, r.finding, language)
             if fix:
                 await asyncio.to_thread(github_service.post_suggestion, installation_id, repo, pr_number, sha,
                                         path, start, end, fix,
@@ -146,7 +150,13 @@ async def process_pull_request(payload: dict[str, Any]) -> None:
         v = verdict(r.status for r in results)
 
         pr_info = {"repo_name": repo, "pr_number": pr_number, "pr_title": details["pr_title"], "version": sha[:7]}
-        summary = await groq_service.summarize(results_dicts, pr_info, v) or fallback_summary(v, results_dicts)
+        llm = settings["llm"]
+        summary = await llm.summarize(results_dicts, pr_info, v)
+        if not summary:
+            summary = fallback_summary(v, results_dicts)
+            if llm.own_key:
+                # Don't quietly send the code to a provider the user didn't pick; tell them instead.
+                summary += f" (No AI summary: your {llm.provider['name']} key didn't work. Check it in Verto's settings.)"
 
         status = "failed" if v["status"] == "DANGER" else "success"
         await asyncio.to_thread(_finish_run, run_id, status, v, summary, results)
@@ -158,7 +168,7 @@ async def process_pull_request(payload: dict[str, Any]) -> None:
         await asyncio.to_thread(github_service.upsert_pr_comment, installation_id, repo, pr_number,
                                 _report_markdown(v, summary, results))
 
-        await _auto_fix(results, installation_id, repo, pr_number, sha)
+        await _auto_fix(llm, results, installation_id, repo, pr_number, sha)
 
         notify_summary = {**v, "summary_text": summary}
         await asyncio.gather(

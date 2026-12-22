@@ -1,4 +1,4 @@
-"""Symmetric encryption for third-party secrets stored in the database (e.g. Vercel tokens).
+"""Symmetric encryption for third-party secrets stored in the database (Vercel tokens, LLM keys).
 
 Uses Fernet (AES-128-CBC + HMAC-SHA256). Values are stored as "enc:<token>" so legacy
 plaintext rows keep working and get re-encrypted the next time they are saved.
@@ -15,6 +15,10 @@ PREFIX = "enc:"
 def _fernet() -> Fernet | None:
     key = os.environ.get("VERTO_ENCRYPTION_KEY")
     return Fernet(key.encode()) if key else None
+
+
+def can_encrypt() -> bool:
+    return bool(os.environ.get("VERTO_ENCRYPTION_KEY"))
 
 
 def encrypt_secret(value: str | None) -> str | None:

@@ -60,7 +60,7 @@ function SetupContent() {
       <p>Your account holds your check history and settings. Already signed in? Carry on.</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <button type="button" onClick={() => finish(1)} className="btn">I have an account</button>
-        <Link href="/sign-up" className="btn btn-line">Sign up free</Link>
+        <Link href="/sign-up" className="btn btn-line">Sign up</Link>
       </div>
     </>,
     <>

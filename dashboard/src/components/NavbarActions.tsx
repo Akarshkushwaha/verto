@@ -22,7 +22,7 @@ export function NavbarActions() {
   return (
     <>
       <Link href="/sign-in" className="hidden min-h-11 items-center px-3 font-semibold hover:underline sm:flex">Log in</Link>
-      <Link href="/sign-up" className="btn btn-coal">Sign up free</Link>
+      <Link href="/sign-up" className="btn btn-coal">Sign up</Link>
     </>
   );
 }

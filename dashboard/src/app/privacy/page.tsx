@@ -2,7 +2,7 @@ import { LegalPage } from "@/components/LegalPage";
 
 export default function PrivacyPolicy() {
   return (
-    <LegalPage title="Privacy Policy" updated="June 2026">
+    <LegalPage title="Privacy Policy" updated="December 2026">
       <section>
         <h2>1. Introduction &amp; Scope</h2>
         <p>
@@ -57,7 +57,7 @@ export default function PrivacyPolicy() {
           <li>Comply with legal obligations and enforce our Terms of Service.</li>
         </ul>
         <p>
-          Your code is <strong>never</strong> used to train our AI models or any third-party AI models.
+          We <strong>never</strong> use your code to train AI models. If you add your own AI key, that provider&apos;s terms decide how it uses the data; some free plans allow training on it.
         </p>
       </section>
 
@@ -77,6 +77,9 @@ export default function PrivacyPolicy() {
             <a href="https://groq.com/privacy-policy/" target="_blank" rel="noopener noreferrer" className="link">
               Groq&apos;s Privacy Policy
             </a>.
+          </li>
+          <li>
+            <strong>Your own AI provider (optional)</strong> — If you save an API key for Groq, Google Gemini, OpenAI, xAI or OpenRouter, the same data is sent to that provider instead, under your agreement with them.
           </li>
           <li>
             <strong>Neon</strong> — Provides our serverless PostgreSQL database infrastructure. Analytical
@@ -108,7 +111,7 @@ export default function PrivacyPolicy() {
             third-party services is encrypted using TLS/HTTPS.
           </li>
           <li>
-            <strong>Encrypted Storage:</strong> The database provider encrypts data at rest. Third-party tokens you give us (such as a Vercel access token) are additionally encrypted by Verto before they are stored, and are never sent back to the browser.
+            <strong>Encrypted Storage:</strong> The database provider encrypts data at rest. Third-party tokens you give us (such as a Vercel access token or an AI provider key) are additionally encrypted by Verto before they are stored, and are never sent back to the browser.
           </li>
           <li>
             <strong>Access Controls:</strong> Every dashboard API request is authenticated, and data is scoped to the GitHub App installations linked to your account.

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import re
@@ -18,10 +19,11 @@ from sqlalchemy import case, func, text  # noqa: E402
 from sqlalchemy.orm import Session, selectinload  # noqa: E402
 
 from auth import get_current_user  # noqa: E402
-from crypto import encrypt_secret  # noqa: E402
+from crypto import can_encrypt, decrypt_secret, encrypt_secret  # noqa: E402
 from db import get_db  # noqa: E402
 from models import CustomRule, DeployCheck, Incident, UserInstallation  # noqa: E402
 from pipeline import check_runner, github_service, process_pull_request  # noqa: E402
+from services.llm_service import PROVIDERS, LLMKeyError, LLMService  # noqa: E402
 from services.github_service import verify_user_owns_installation  # noqa: E402
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
@@ -175,6 +177,16 @@ class IntegrationsRequest(BaseModel):
         return v
 
 
+def llm_providers() -> list[dict]:
+    return [{"id": pid, "name": p["name"], "default_model": p["default_model"], "keys_url": p["keys_url"]}
+            for pid, p in PROVIDERS.items()]
+
+
+def serialize_llm(inst: UserInstallation) -> dict | None:
+    # The key itself is never sent back.
+    return {"provider": inst.llm_provider, "model": inst.llm_model} if inst.llm_provider else None
+
+
 @app.get("/api/integrations")
 @limiter.limit("30/minute")
 def get_integrations(request: Request, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -182,7 +194,7 @@ def get_integrations(request: Request, user: dict = Depends(get_current_user), d
     if not inst:
         return {"has_installation": False, "installation_count": 0, "slack_webhook_url": None,
                 "discord_webhook_url": None, "vercel_access_token": None, "vercel_project_id": None,
-                "disabled_checks": []}
+                "disabled_checks": [], "llm": None, "llm_providers": llm_providers()}
     return {
         "has_installation": True,
         "installation_count": len(installation_ids_for(user, db)),
@@ -191,6 +203,8 @@ def get_integrations(request: Request, user: dict = Depends(get_current_user), d
         "vercel_access_token": "hidden" if inst.vercel_access_token else None,  # never send secrets back
         "vercel_project_id": inst.vercel_project_id,
         "disabled_checks": inst.disabled_checks or [],
+        "llm": serialize_llm(inst),
+        "llm_providers": llm_providers(),
     }
 
 
@@ -212,6 +226,49 @@ def update_integrations(request: Request, req: IntegrationsRequest, user: dict =
             inst.vercel_project_id = req.vercel_project_id or None
     db.commit()
     return {"status": "success"}
+
+
+class LLMKeyRequest(BaseModel):
+    provider: str
+    api_key: str | None = Field(default=None, max_length=400)  # empty = keep the saved key, e.g. to change the model
+    model: str | None = Field(default=None, max_length=120)
+
+
+@app.put("/api/llm")
+@limiter.limit("10/minute")
+def save_llm_key(request: Request, req: LLMKeyRequest, user: dict = Depends(get_current_user),
+                 db: Session = Depends(get_db)):
+    if req.provider not in PROVIDERS:
+        raise HTTPException(status_code=422, detail="Unknown AI provider")
+    if not can_encrypt():
+        raise HTTPException(status_code=503, detail="This server can't store keys safely yet: VERTO_ENCRYPTION_KEY is not set.")
+    inst = primary_installation(user, db)
+    api_key = (req.api_key or "").strip()
+    if not api_key and inst.llm_provider == req.provider:
+        api_key = decrypt_secret(inst.llm_api_key) or ""
+    if not re.fullmatch(r"[\x21-\x7e]{8,400}", api_key):
+        raise HTTPException(status_code=422, detail="Paste your full API key.")
+    model = (req.model or "").strip() or PROVIDERS[req.provider]["default_model"]
+    db.rollback()  # give the connection back to the pool while we wait for the provider
+
+    try:
+        asyncio.run(LLMService(api_key, req.provider, model, own_key=True).verify())
+    except LLMKeyError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    for row in db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).all():
+        row.llm_provider, row.llm_model, row.llm_api_key = req.provider, model, encrypt_secret(api_key)
+    db.commit()
+    return {"provider": req.provider, "model": model}
+
+
+@app.delete("/api/llm")
+@limiter.limit("10/minute")
+def delete_llm_key(request: Request, user: dict = Depends(get_current_user), db: Session = Depends(get_db)):
+    for row in db.query(UserInstallation).filter(UserInstallation.clerk_user_id == user["sub"]).all():
+        row.llm_provider = row.llm_model = row.llm_api_key = None
+    db.commit()
+    return {"status": "deleted"}
 
 
 @app.get("/api/check-engines")

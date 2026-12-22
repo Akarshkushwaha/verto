@@ -28,7 +28,7 @@ export default function LandingPage() {
             <div className="hidden items-center gap-8 font-semibold lg:flex">
               <a href="#checks" className="hover:underline">The eight checks</a>
               <a href="#pull-request" className="hover:underline">In your pull request</a>
-              <a href="#pricing" className="hover:underline">Pricing</a>
+              <a href="#start" className="hover:underline">Get started</a>
             </div>
             <div className="flex items-center gap-1 sm:gap-2">
               <ThemeToggle />
@@ -130,7 +130,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="pricing" className={`${GUTTER} on-livery bg-livery py-20 text-coal lg:py-28`}>
+        <section id="start" className={`${GUTTER} on-livery bg-livery py-20 text-coal lg:py-28`}>
           <div className={`${INNER} grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center`}>
             <div>
               <h2 className="display text-[clamp(36px,5vw,68px)]">Get on board in three steps</h2>
@@ -159,12 +159,12 @@ export default function LandingPage() {
                 <div className="p-7 sm:p-9">
                   <div className="flex items-center justify-between gap-4">
                     <Mark className="h-9 w-9" />
-                    <span className="font-semibold">Community</span>
+                    <span className="font-semibold">Optional</span>
                   </div>
-                  <p className="display mt-7 text-[clamp(84px,11vw,136px)] !leading-[.85]">$0</p>
-                  <p className="mt-4 text-[18px] font-semibold">Free for open source and early adopters</p>
+                  <h3 className="display mt-7 text-[clamp(44px,5.4vw,72px)] !leading-[.9]">Bring your own AI key</h3>
+                  <p className="mt-4 text-[18px] font-semibold">Pick the model that writes your summaries and fixes</p>
                   <ul className="mt-6 grid gap-2.5">
-                    {["Unlimited pull request checks", "AI summaries and fix suggestions", "Dashboard and full history", "Personal and organization accounts"].map((f) => (
+                    {["Groq, Gemini, OpenAI, Grok or OpenRouter", "Works without one, on Verto's shared key", "Encrypted, and never shown again", "The verdict never depends on AI"].map((f) => (
                       <li key={f} className="flex items-start gap-3"><Check className="mt-0.5 h-5 w-5 flex-none" strokeWidth={3} />{f}</li>
                     ))}
                   </ul>
@@ -191,7 +191,7 @@ export default function LandingPage() {
           <p className="max-w-[34ch] text-[17px] text-white/80">The signal between your pull request and production.</p>
           <nav className="flex flex-wrap gap-x-8 gap-y-3 font-semibold" aria-label="Footer">
             <a href="#checks" className="hover:underline">The eight checks</a>
-            <a href="#pricing" className="hover:underline">Pricing</a>
+            <a href="#start" className="hover:underline">Get started</a>
             <Link href="/dashboard" className="hover:underline">Dashboard</Link>
             <Link href="/privacy" className="hover:underline">Privacy</Link>
             <Link href="/terms" className="hover:underline">Terms</Link>

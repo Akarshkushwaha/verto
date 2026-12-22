@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/LegalPage";
 
 export default function TermsOfService() {
   return (
-    <LegalPage title="Terms of Service" updated="June 2026">
+    <LegalPage title="Terms of Service" updated="December 2026">
       <section>
         <h2>1. Acceptance of Terms</h2>
         <p>
@@ -24,8 +24,8 @@ export default function TermsOfService() {
           suggestions, and provide automated feedback before code is merged.
         </p>
         <p>
-          Verto offers both free and paid tiers. Pricing details are available on our website. While we strive
-          for accuracy and reliability, you are ultimately responsible for reviewing and approving any code
+          Verto is a personal project and is free to use. You may add your own API key for a supported AI
+          provider; usage on that key is billed by the provider under its own terms. While we strive for accuracy and reliability, you are ultimately responsible for reviewing and approving any code
           changes or suggestions provided by Verto before merging them into your production branches.
         </p>
       </section>
@@ -107,8 +107,7 @@ export default function TermsOfService() {
         <p>
           We reserve the right to modify, suspend, or discontinue any part of the Service at any time, with
           or without notice. We will make reasonable efforts to notify you of material changes. There is no
-          Service Level Agreement (SLA) guarantee for the free tier. Paid tier SLA terms, if applicable, are
-          defined in the corresponding subscription agreement.
+          Service Level Agreement (SLA).
         </p>
       </section>
 

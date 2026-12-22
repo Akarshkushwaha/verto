@@ -20,6 +20,9 @@ class UserInstallation(Base):
     discord_webhook_url = Column(String, nullable=True)
     vercel_access_token = Column(String, nullable=True)  # encrypted at rest (see crypto.py)
     vercel_project_id = Column(String, nullable=True)
+    llm_provider = Column(String, nullable=True)  # key of llm_service.PROVIDERS; None = Verto's shared key
+    llm_model = Column(String, nullable=True)
+    llm_api_key = Column(String, nullable=True)  # encrypted at rest
     disabled_checks = Column(JSON, nullable=True)  # list of check ids switched off in the dashboard
     created_at = Column(DateTime, default=utcnow)
 

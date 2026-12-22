@@ -2,7 +2,7 @@ fastapi==0.136.3
 uvicorn[standard]==0.48.0
 pydantic==2.13.4
 httpx==0.28.1
-groq==1.2.0
+openai==2.54.0
 SQLAlchemy==2.0.50
 python-dotenv==1.2.2
 alembic>=1.13,<2

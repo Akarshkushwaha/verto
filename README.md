@@ -42,7 +42,7 @@ The verdict is deterministic:
 - Otherwise any caution result means CAUTION.
 - Otherwise SAFE.
 
-The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
+The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`; users can save their own Groq, Gemini, OpenAI, xAI or OpenRouter key in Settings) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
 
 ---
 
@@ -107,7 +107,7 @@ sequenceDiagram
 ![Verto database schema](docs/database.svg)
 
 **Data model** (Postgres, migrations with Alembic)
-- `user_installations`: Clerk user ↔ GitHub installation, integration settings, disabled checks. The Vercel token is Fernet-encrypted.
+- `user_installations`: Clerk user ↔ GitHub installation, integration settings, disabled checks. The Vercel token and the user's AI key are Fernet-encrypted.
 - `deploy_checks`: one row per analysed commit, with status, confidence score and summary.
 - `check_results`: one row per engine per run, with the finding, recommendation and raw data as JSON.
 - `custom_rules`, `incidents`: scoped to an installation.
