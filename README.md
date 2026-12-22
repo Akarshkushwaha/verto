@@ -5,6 +5,11 @@ Verto is a GitHub App that reviews every pull request for the kinds of change th
 - **Dashboard:** https://verto-phi.vercel.app
 - **GitHub App:** https://github.com/apps/verto-deploy-checker
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/landing-dark.png">
+  <img alt="Verto landing page: a train carrying a pull request waits at a signal while the checks run" src="docs/screenshots/landing-light.png">
+</picture>
+
 ---
 
 ## What it checks
@@ -14,7 +19,7 @@ Verto is a GitHub App that reviews every pull request for the kinds of change th
 | **Env Var Validator** | New `process.env.X`, `os.getenv("X")`, `import.meta.env.X` references in added lines | Danger if the variable is missing from the Vercel production environment (when connected) or the repo's `.env.example` |
 | **Database Migration Classifier** | Added lines in migration files and `.sql` | Danger for `DROP TABLE/COLUMN`, `TRUNCATE`, unbounded `DELETE`, `NOT NULL` without default, renames. Caution for non-concurrent index builds and column type changes |
 | **Rollback Plan Verifier** | New migration files | Caution if there is no working `downgrade()` / `down` (an empty `pass` doesn't count) |
-| **Performance & N+1 Queries** | Loops in Python (indentation) and JS/TS (brace depth) | Danger if an ORM/DB call runs inside the loop body. Triggers the auto-fixer |
+| **Performance & N+1 Queries** | Loops in Python (indentation) and JS/TS (bracket depth) | Danger if an ORM/DB call runs inside the loop body. Triggers the auto-fixer |
 | **Config Archaeology** | `KEY=value` changes in `.env*`, YAML, TOML, INI and settings files | 0–100 danger score from incidents your team recorded, git history of the key, and recorded safe ranges |
 | **Custom Rules** | Your own regex rules, run against added lines | Danger or caution, as you configure |
 | **Infrastructure Diff Scanner** | Terraform, CDK, k8s, Docker, CI workflows, deploy config | Caution: needs an ops review |
@@ -43,6 +48,29 @@ The verdict is deterministic:
 - Otherwise SAFE.
 
 The LLM (`openai/gpt-oss-120b` on Groq, configurable via `GROQ_MODEL`; users can save their own Groq, Gemini, OpenAI, xAI or OpenRouter key in Settings) is used only for language work: writing the summary paragraph, and rewriting the exact lines of a flagged loop for the auto-fix suggestion. If the LLM is down, Verto still posts the full report, using a template summary.
+
+---
+
+## The dashboard
+
+The UI is built around a railway signal. Every pull request is a train, and Verto is the signal that lets it through or holds it. Red, amber and green mark a verdict or a status, and are not used as decoration.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img alt="Dashboard overview: recent verdicts on a track, totals, latest pull requests and which checks raised a signal" src="docs/screenshots/dashboard-light.png">
+</picture>
+
+| History | Settings |
+|---|---|
+| ![History page with one held pull request open, showing the result of each check and the suggested fix](docs/screenshots/history-light.png) | ![Settings page with a switch for each check, connections and the AI key](docs/screenshots/settings-light.png) |
+
+*Screenshots use sample data.*
+
+- **Landing page:** an animated signal you can try. Pick a sample pull request and watch it get cleared or held.
+- **Overview:** the latest verdicts, the clear rate, and which checks raise a signal most.
+- **History:** search and filter every run, and open one to see each check's finding and fix.
+- **Settings:** switch checks on or off, connect Slack, Discord and Vercel, add your own AI key, and manage custom rules and incidents.
+- **Light and dark mode:** follows your system at first, then remembers your choice.
 
 ---
 
@@ -138,7 +166,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env              # fill in the values
 alembic upgrade head
 uvicorn main:app --reload --proxy-headers
-pytest                            # 30 tests: engines, scoring, API isolation
+pytest                            # 84 tests: engines, scoring, pipeline, API isolation
 ```
 
 To receive webhooks locally, expose port 8000 (e.g. `ngrok http 8000`) and set the GitHub App webhook URL to `https://<tunnel>/webhooks/github`.
@@ -154,9 +182,9 @@ npm run dev
 ---
 
 ## Known limitations
-- Background work uses FastAPI `BackgroundTasks`, which runs in the API process. If the process restarts mid-analysis, that run is lost and the commit stays "pending" until the next push. A durable queue (Redis + RQ/Celery, or SQS) is the next step at higher volume.
-- The detectors are pattern based (regex plus indentation/brace scoping), not full AST or data-flow analysis. They favour precision on common ORMs over complete coverage.
-- The idempotency check is check-then-insert. Two webhook deliveries arriving at the same instant could both run. A unique index on `(installation_id, repo_name, commit_sha)` would close that gap.
+- Background work uses FastAPI `BackgroundTasks`, which runs in the API process. If the process restarts mid-analysis, that run is lost and the commit stays "pending" on GitHub. The dashboard shows it as an error after 15 minutes, and a new push or reopening the PR starts it again. A durable queue (Redis + RQ/Celery, or SQS) is the next step at higher volume.
+- The detectors are pattern based (regex plus indentation/bracket scoping), not full AST or data-flow analysis. They favour precision on common ORMs over complete coverage.
+- The idempotency check is check-then-insert. Two webhook deliveries arriving at the same instant could both run. A unique index on `(installation_id, repo_name, pr_number, commit_sha)` would close that gap.
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
